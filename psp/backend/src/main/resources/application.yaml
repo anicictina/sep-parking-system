@@ -43,3 +43,10 @@ psp:
     password: ${PSP_ADMIN_PASSWORD:}
   cors:
     origin: ${PSP_CORS_ORIGIN:http://localhost:4200}
+  checkout:
+    base-url: ${PSP_PUBLIC_BASE_URL:http://127.0.0.1:8080}
+    ttl: ${PSP_CHECKOUT_TTL:15m}
+  acquirer:
+    base-url: ${PSP_ACQUIRER_BASE_URL:}
+    merchant-id: ${PSP_ACQUIRER_MERCHANT_ID:}
+    hmac-secret: ${PSP_ACQUIRER_HMAC_SECRET:}

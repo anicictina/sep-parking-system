@@ -48,10 +48,86 @@ public class PaymentTransaction {
     @Column(nullable = false, updatable = false)
     private Instant merchantTimestamp;
 
+    @Column(nullable = false, updatable = false, unique = true, length = 64)
+    private String checkoutToken;
+
+    @Column(unique = true, length = 40)
+    private String stan;
+
+    private Instant pspTimestamp;
+
+    @Column(length = 80, unique = true)
+    private String paymentId;
+
+    @Column(length = 2048)
+    private String paymentUrl;
+
+    @Column(length = 80)
+    private String globalTransactionId;
+
+    private Instant acquirerTimestamp;
+
+    private Instant callbackDeliveredAt;
+
+    @Column(nullable = false)
+    private Instant expiresAt;
+
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
 
+    @Column(nullable = false)
+    private Instant updatedAt;
+
     protected PaymentTransaction() {
+    }
+
+    public PaymentTransaction(Merchant merchant, String merchantOrderId, BigDecimal amount, String currency,
+                              Instant merchantTimestamp, String checkoutToken, Instant expiresAt) {
+        this.merchant = merchant;
+        this.merchantOrderId = merchantOrderId;
+        this.amount = amount;
+        this.currency = currency;
+        this.merchantTimestamp = merchantTimestamp;
+        this.checkoutToken = checkoutToken;
+        this.status = PaymentTransactionStatus.PENDING;
+        this.expiresAt = expiresAt;
+        Instant now = Instant.now();
+        this.createdAt = now;
+        this.updatedAt = now;
+    }
+
+    void selectMethod(PaymentMethod method, String stan, Instant pspTimestamp, String paymentId, String paymentUrl) {
+        this.paymentMethod = method;
+        this.stan = stan;
+        this.pspTimestamp = pspTimestamp;
+        this.paymentId = paymentId;
+        this.paymentUrl = paymentUrl;
+        this.updatedAt = Instant.now();
+    }
+
+    public void complete(PaymentTransactionStatus status, String globalTransactionId, Instant acquirerTimestamp) {
+        this.status = status;
+        this.globalTransactionId = globalTransactionId;
+        this.acquirerTimestamp = acquirerTimestamp;
+        this.updatedAt = Instant.now();
+    }
+
+    public void expire() {
+        this.status = PaymentTransactionStatus.EXPIRED;
+        this.updatedAt = Instant.now();
+    }
+
+    public void markCallbackDelivered() {
+        this.callbackDeliveredAt = Instant.now();
+    }
+
+    public boolean isExpired(Instant now) {
+        return now.isAfter(expiresAt);
+    }
+
+    /** The checkout window can lapse without a write ever flipping {@code status} to {@code EXPIRED}. */
+    public PaymentTransactionStatus effectiveStatus(Instant now) {
+        return status == PaymentTransactionStatus.PENDING && isExpired(now) ? PaymentTransactionStatus.EXPIRED : status;
     }
 
     public UUID getId() {
@@ -86,7 +162,47 @@ public class PaymentTransaction {
         return merchantTimestamp;
     }
 
+    public String getCheckoutToken() {
+        return checkoutToken;
+    }
+
+    public String getStan() {
+        return stan;
+    }
+
+    public Instant getPspTimestamp() {
+        return pspTimestamp;
+    }
+
+    public String getPaymentId() {
+        return paymentId;
+    }
+
+    public String getPaymentUrl() {
+        return paymentUrl;
+    }
+
+    public String getGlobalTransactionId() {
+        return globalTransactionId;
+    }
+
+    public Instant getAcquirerTimestamp() {
+        return acquirerTimestamp;
+    }
+
+    public Instant getCallbackDeliveredAt() {
+        return callbackDeliveredAt;
+    }
+
+    public Instant getExpiresAt() {
+        return expiresAt;
+    }
+
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    public Instant getUpdatedAt() {
+        return updatedAt;
     }
 }

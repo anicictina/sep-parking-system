@@ -21,8 +21,13 @@ public class PortalAuditService {
 
     @Transactional
     public void record(AuditEventType type, AuditOutcome outcome, UUID actorId, UUID merchantId) {
+        record(type, outcome, actorId, merchantId, null);
+    }
+
+    @Transactional
+    public void record(AuditEventType type, AuditOutcome outcome, UUID actorId, UUID merchantId, UUID correlationId) {
         var actor = actorId == null ? null : users.getReferenceById(actorId);
         var merchant = merchantId == null ? null : merchants.getReferenceById(merchantId);
-        events.save(new AuditEvent(actor, merchant, type, outcome, null));
+        events.save(new AuditEvent(actor, merchant, type, outcome, correlationId));
     }
 }
