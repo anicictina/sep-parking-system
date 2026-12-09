@@ -1,0 +1,44 @@
+spring:
+  application:
+    name: bank-backend
+  config:
+    import:
+      - "optional:file:../../.env[.properties]"
+      - "optional:file:./.env[.properties]"
+  datasource:
+    url: jdbc:postgresql://${BANK_DB_HOST:127.0.0.1}:${BANK_DB_PORT:5434}/${BANK_DB_NAME:bank}
+    username: ${BANK_DB_USER:bank}
+    password: ${BANK_DB_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  thymeleaf:
+    cache: false
+
+server:
+  address: 127.0.0.1
+  port: ${BANK_HTTP_PORT:8090}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+logging:
+  level:
+    org.hibernate.orm.jdbc.error: OFF
+
+bank:
+  psp:
+    merchant-id: ${BANK_PSP_MERCHANT_ID:}
+    hmac-secret: ${BANK_PSP_HMAC_SECRET:}
+    notify-url: ${BANK_PSP_NOTIFY_URL:}
+    return-base-url: ${BANK_PSP_RETURN_BASE_URL:}
+  form:
+    base-url: ${BANK_FORM_BASE_URL:http://127.0.0.1:8090}
+    ttl: ${BANK_FORM_TTL:5m}

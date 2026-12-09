@@ -1,5 +1,8 @@
 # REST API za PSP Dashboard — KT1
 
+Ovaj dokument opisuje portal (admin/klijent) API. Rute za plaćanje karticom (`/api/payments`, `/api/checkout/**`,
+`/api/acquirer/**`) i Acquirer banku su opisane u [docs/CARD_PAYMENT_FLOW.md](CARD_PAYMENT_FLOW.md).
+
 Podrazumevana lokalna adresa je `http://127.0.0.1:8080`. Za JSON zahteve šalji `Content-Type: application/json`. Za zaštićene rute šalji `Authorization: Bearer <accessToken>`. Podrazumevani CORS origin je `http://localhost:4200`, uz dozvoljene metode GET, POST, PUT i OPTIONS.
 
 ## Rute i statusi

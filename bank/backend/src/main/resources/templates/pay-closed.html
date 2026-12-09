@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="sr" xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Plaćanje nije dostupno</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font-family: system-ui, sans-serif; max-width: 420px; margin: 10vh auto; padding: 0 16px; }
+</style>
+</head>
+<body>
+<p th:text="${reason}">Sesija plaćanja nije više aktivna.</p>
+</body>
+</html>

@@ -1,6 +1,8 @@
 # PSP Dashboard — KT1
 
-Lokalni PSP se sastoji od Spring Boot backenda u `psp/backend/`, Angular portala u `psp/frontend/` i PostgreSQL baze. `compose.yaml` pokreće bazu. Backend i frontend se pokreću u zasebnim PowerShell terminalima.
+Lokalni PSP se sastoji od Spring Boot backenda u `psp/backend/`, Angular portala u `psp/frontend/`, Spring Boot backenda Acquirer banke u `bank/backend/` i dve PostgreSQL baze. `compose.yaml` pokreće obe baze. PSP backend, banka i frontend se pokreću u zasebnim PowerShell terminalima.
+
+Plaćanje karticom (spec. "1. Plaćanje platnom karticom") se demonstrira kroz tri komponente: PSP izlaže javnu stranicu za izbor načina plaćanja (`/checkout/{token}`) i server-to-server API za klijente (`/api/payments`), a Acquirer banka izlaže svoju formu za unos kartice (`/pay/{paymentId}`). Tok je opisan u [docs/CARD_PAYMENT_FLOW.md](docs/CARD_PAYMENT_FLOW.md).
 
 ## 1. Provera razvojnih alata
 
@@ -53,8 +55,18 @@ try {
 | `PSP_JWT_ISSUER`, `PSP_JWT_TTL` | Podrazumevano `https://psp.local` i `15m`. Dozvoljen TTL je od `1m` do `60m`. |
 | `PSP_ADMIN_EMAIL`, `PSP_ADMIN_PASSWORD` | Važeća email adresa i lozinka za prvo pokretanje na praznoj bazi. Lozinka ima najmanje 15 znakova i najviše 72 UTF-8 bajta. Posle kreiranja super administratora ukloni ove vrednosti iz lokalne konfiguracije. |
 | `PSP_CORS_ORIGIN` | Podrazumevano `http://localhost:4200`. Za direktne zahteve iz drugog frontend origina podesi njegovu konkretnu adresu. |
+| `PSP_PUBLIC_BASE_URL` | Podrazumevano `http://127.0.0.1:8080`. Koristi se za checkout URL koji PSP vraća klijentu. |
+| `PSP_CHECKOUT_TTL` | Podrazumevano `15m`. Vreme važenja checkout sesije dok kupac ne izabere način plaćanja. |
+| `PSP_ACQUIRER_BASE_URL` | Adresa Acquirer banke, podrazumevano `http://127.0.0.1:8090`. |
+| `PSP_ACQUIRER_MERCHANT_ID` | `MERCHANT_ID` koji PSP koristi prema banci (tabela 2). Mora biti identičan `BANK_PSP_MERCHANT_ID`. |
+| `PSP_ACQUIRER_HMAC_SECRET` | Obavezna Base64 vrednost od najmanje 32 nasumična bajta, deljena sa bankom. Mora biti identična `BANK_PSP_HMAC_SECRET`. |
+| `BANK_DB_NAME`, `BANK_DB_USER`, `BANK_DB_HOST`, `BANK_DB_PORT`, `BANK_DB_PASSWORD` | Baza banke. Podrazumevano `bank`, `bank`, `127.0.0.1`, `5434`. |
+| `BANK_HTTP_PORT` | Podrazumevano `8090`. |
+| `BANK_FORM_BASE_URL`, `BANK_FORM_TTL` | Adresa forme za unos kartice i vreme važenja forme (podrazumevano `5m`). |
+| `BANK_PSP_MERCHANT_ID`, `BANK_PSP_HMAC_SECRET` | Isti par vrednosti kao `PSP_ACQUIRER_MERCHANT_ID` / `PSP_ACQUIRER_HMAC_SECRET` — ovo je deljeni ugovor između PSP-a i banke. |
+| `BANK_PSP_NOTIFY_URL`, `BANK_PSP_RETURN_BASE_URL` | Podrazumevano `http://127.0.0.1:8080/api/acquirer/notifications` i `http://127.0.0.1:8080/api/acquirer/return` — PSP-ove rute koje banka poziva. |
 
-Backend učitava korenski `.env` pri pokretanju iz `psp/backend/` ili iz korena repozitorijuma. Vrednosti možeš postaviti i za trenutni PowerShell proces, na primer `$env:PSP_DB_PORT = '5432'`. Promenljive procesa imaju prednost nad `.env`. Ako je `PSP_JWT_SECRET` postavljen samo u trenutnom terminalu, upiši ga u korenski `.env` pre nego što zatvoriš terminal. Prazna vrednost iz šablona ne može da se koristi kao JWT ključ. Fajl `.env` je ignorisan u Git-u.
+Oba backenda (`psp/backend/` i `bank/backend/`) učitavaju isti korenski `.env` pri pokretanju. Pošto PSP i banka moraju da se slažu oko `MERCHANT_ID` i deljenog HMAC ključa, `PSP_ACQUIRER_MERCHANT_ID`/`PSP_ACQUIRER_HMAC_SECRET` i `BANK_PSP_MERCHANT_ID`/`BANK_PSP_HMAC_SECRET` postavi na iste vrednosti. Vrednosti možeš postaviti i za trenutni PowerShell proces, na primer `$env:PSP_DB_PORT = '5432'`. Promenljive procesa imaju prednost nad `.env`. Ako je `PSP_JWT_SECRET` postavljen samo u trenutnom terminalu, upiši ga u korenski `.env` pre nego što zatvoriš terminal. Prazna vrednost iz šablona ne može da se koristi kao JWT ključ. Fajl `.env` je ignorisan u Git-u.
 
 ## 3. Pokretanje PostgreSQL baze
 
@@ -62,11 +74,11 @@ Backend učitava korenski `.env` pri pokretanju iz `psp/backend/` ili iz korena 
 
 ```powershell
 docker compose config --quiet
-docker compose up -d --wait psp-db
+docker compose up -d --wait psp-db bank-db
 docker compose ps
 ```
 
-Podrazumevano se koristi port `5433` na lokalnoj adresi. PostgreSQL 18 čuva podatke u imenovanom volumenu. Promena `PSP_DB_PASSWORD` u `.env` posle inicijalizacije volumena zahteva i promenu lozinke u samom PostgreSQL-u.
+Podrazumevano se koriste portovi `5433` (PSP) i `5434` (banka) na lokalnoj adresi. PostgreSQL 18 čuva podatke u imenovanim volumenima. Promena `PSP_DB_PASSWORD`/`BANK_DB_PASSWORD` u `.env` posle inicijalizacije volumena zahteva i promenu lozinke u samom PostgreSQL-u.
 
 **Lokalni PostgreSQL bez Dockera** — ako PostgreSQL radi na portu `5432`, kreiraj korisnika i bazu sledećim komandama. U ovom primeru se PostgreSQL administrativni nalog zove `postgres`. Ako alatke nisu u `PATH`, koristi njihovu putanju iz PostgreSQL direktorijuma `bin`.
 
@@ -75,9 +87,9 @@ createuser.exe -h 127.0.0.1 -p 5432 -U postgres --pwprompt psp
 createdb.exe -h 127.0.0.1 -p 5432 -U postgres -O psp psp
 ```
 
-U ovom slučaju u `.env` postavi `PSP_DB_PORT=5432` i lozinku koju si uneo za korisnika `psp`. Ako korisnik i baza već postoje, koristi njihove postojeće vrednosti.
+U ovom slučaju u `.env` postavi `PSP_DB_PORT=5432` i lozinku koju si uneo za korisnika `psp`. Ako korisnik i baza već postoje, koristi njihove postojeće vrednosti. Analogno kreiraj korisnika i bazu `bank` (npr. na portu `5435`) za banku i podesi `BANK_DB_PORT`/`BANK_DB_PASSWORD`.
 
-## 4. Pokretanje backenda i frontenda
+## 4. Pokretanje backenda, banke i frontenda
 
 Pokreni backend u prvom terminalu, iz korena repozitorijuma:
 
@@ -86,9 +98,27 @@ Set-Location psp/backend
 mvn.cmd spring-boot:run
 ```
 
-Flyway primenjuje migracije V1–V3, a Hibernate validira šemu. Iz drugog terminala proveri endpoint `Invoke-RestMethod http://127.0.0.1:8080/actuator/health`. Očekivano stanje je `UP`.
+Flyway primenjuje migracije V1–V4, a Hibernate validira šemu. Iz drugog terminala proveri endpoint `Invoke-RestMethod http://127.0.0.1:8080/actuator/health`. Očekivano stanje je `UP`.
 
-Pokreni frontend u drugom terminalu, iz korena repozitorijuma:
+Pokreni Acquirer banku u drugom terminalu, iz korena repozitorijuma:
+
+```powershell
+Set-Location bank/backend
+mvn.cmd spring-boot:run
+```
+
+Banka pri pokretanju registruje PSP kao svog ugovorenog trgovca (iz `BANK_PSP_MERCHANT_ID`/`BANK_PSP_HMAC_SECRET`) i seeduje nekoliko test kartica radi demonstracije. Provera: `Invoke-RestMethod http://127.0.0.1:8090/actuator/health`.
+
+| Broj kartice (PAN) | Brend | Datum | CVV | Napomena |
+|---|---|---|---|---|
+| `4111 1111 1111 1111` | Visa | `12/30` | `123` | Dovoljno sredstava — plaćanje uspeva |
+| `5500 0000 0000 0004` | Mastercard | `12/30` | `123` | Dovoljno sredstava — plaćanje uspeva |
+| `3400 000000 00009` | Amex | `12/30` | `1234` | Dovoljno sredstava — plaćanje uspeva |
+| `4000 0000 0000 0002` | Visa | `12/30` | `123` | Nedovoljno sredstava — plaćanje je odbijeno |
+
+Ime vlasnika kartice za sve test kartice je `TEST USER`. Ovo su javno poznati test brojevi kartica — nisu prave kartice.
+
+Pokreni frontend u trećem terminalu, iz korena repozitorijuma:
 
 ```powershell
 Set-Location psp/frontend
@@ -113,6 +143,24 @@ mvn.cmd verify
 ```
 
 Za produkcioni Angular build pokreni `npm.cmd run build` iz `psp/frontend/`. Pri serviranju rezultata prosledi `/api/**` na backend na istom originu, a ostale Angular rute na `index.html`.
+
+Testovi validacije forme za plaćanje (Lunova formula, MM/YY, CVV, ime vlasnika) su čisti JUnit testovi bez potrebe za bazom:
+
+```powershell
+Set-Location bank/backend
+mvn.cmd test
+```
+
+## 6. Demonstracija plaćanja karticom bez parking sistema
+
+Dok parking sistem (student 3) nije spreman, `scripts/demo-card-payment.ps1` odigrava njegovu ulogu kao PSP klijent: registruje klijenta kod super admina, izdaje integracioni ključ i inicijalizuje transakciju.
+
+```powershell
+Set-Location ..
+powershell -ExecutionPolicy Bypass -File scripts/demo-card-payment.ps1
+```
+
+Skripta ispisuje checkout URL — otvori ga u browseru, izaberi "Platna kartica" i plati jednom od test kartica iz tabele iznad.
 
 ## PSP Dashboard API
 

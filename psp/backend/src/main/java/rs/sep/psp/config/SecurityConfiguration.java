@@ -37,6 +37,13 @@ class SecurityConfiguration {
                 .authorizeHttpRequests(requests -> requests
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/checkout/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/payments").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/payments/*").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/checkout/*").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/checkout/*/method").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/acquirer/return/*").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/acquirer/notifications").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/auth/me").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/auth/change-password")
