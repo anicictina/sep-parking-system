@@ -1,0 +1,45 @@
+spring:
+  application:
+    name: psp-backend
+  config:
+    import:
+      - "optional:file:../../.env[.properties]"
+      - "optional:file:./.env[.properties]"
+  autoconfigure:
+    exclude: org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
+  datasource:
+    url: jdbc:postgresql://${PSP_DB_HOST:127.0.0.1}:${PSP_DB_PORT:5433}/${PSP_DB_NAME:psp}
+    username: ${PSP_DB_USER:psp}
+    password: ${PSP_DB_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+
+server:
+  address: 127.0.0.1
+  port: ${PSP_HTTP_PORT:8080}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+logging:
+  level:
+    org.hibernate.orm.jdbc.error: OFF
+
+psp:
+  jwt:
+    secret: ${PSP_JWT_SECRET:}
+    issuer: ${PSP_JWT_ISSUER:https://psp.local}
+    ttl: ${PSP_JWT_TTL:15m}
+  bootstrap:
+    email: ${PSP_ADMIN_EMAIL:}
+    password: ${PSP_ADMIN_PASSWORD:}
+  cors:
+    origin: ${PSP_CORS_ORIGIN:http://localhost:4200}

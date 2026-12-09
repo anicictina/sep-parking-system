@@ -1,0 +1,41 @@
+# Secrets and local settings
+.env
+.env.*
+!.env.example
+*.local
+*.local.*
+application-local.*
+application-*.local.*
+application-secrets.*
+secrets/
+*.secret
+*.secrets
+*.password
+*.passwords
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+
+# Build outputs, caches and logs
+target/
+node_modules/
+dist/
+build/
+out/
+.angular/
+coverage/
+*.tsbuildinfo
+*.log
+
+# Editors and OS files
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Local project references
+*.[pP][dD][fF]

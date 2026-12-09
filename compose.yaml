@@ -1,0 +1,19 @@
+services:
+  psp-db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: ${PSP_DB_NAME:-psp}
+      POSTGRES_USER: ${PSP_DB_USER:-psp}
+      POSTGRES_PASSWORD: ${PSP_DB_PASSWORD:?Set PSP_DB_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:${PSP_DB_PORT:-5433}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    volumes:
+      - psp-db-data:/var/lib/postgresql
+
+volumes:
+  psp-db-data:
