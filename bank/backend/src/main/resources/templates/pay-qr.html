@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="sr" xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Plaćanje QR kodom</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font-family: system-ui, sans-serif; max-width: 440px; margin: 5vh auto; padding: 0 16px; }
+  .amount { font-size: 2rem; font-weight: 600; margin: 0; }
+  .muted { opacity: .7; font-size: .9rem; }
+  .qr { display: block; margin: 1rem auto; width: 280px; height: 280px; background: #fff; padding: 8px;
+        border-radius: 8px; }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: .25rem .75rem; font-size: .9rem; }
+  dt { opacity: .7; }
+  dd { margin: 0; word-break: break-all; }
+  .status { margin-top: 1rem; font-weight: 600; }
+  details { margin-top: 1rem; font-size: .8rem; }
+  code { word-break: break-all; }
+  .ips { display: inline-block; border: 1px solid currentColor; border-radius: 4px; padding: .1rem .4rem;
+         font-size: .75rem; font-weight: 700; opacity: .7; }
+</style>
+</head>
+<body>
+<p class="muted">Iznos za plaćanje</p>
+<p class="amount"><span th:text="${#numbers.formatDecimal(page.settlementAmount, 1, 'POINT', 2, 'COMMA')}">0,00</span> RSD</p>
+<p class="muted" th:if="${page.exchangeRate != null}">
+  = <span th:text="${#numbers.formatDecimal(page.amount, 1, 'POINT', 2, 'COMMA')}">0,00</span>
+  <span th:text="${page.currency}">EUR</span>
+  po prodajnom kursu banke <span th:text="${#numbers.formatDecimal(page.exchangeRate, 1, 'POINT', 4, 'COMMA')}">0</span>
+  RSD/<span th:text="${page.currency}">EUR</span>
+</p>
+
+<span class="ips">IPS skeniraj</span>
+<img class="qr" th:src="@{/qr/{id}/image.png(id=${paymentId})}" alt="NBS IPS QR kôd za plaćanje">
+<p class="muted">Skenirajte QR kôd u mobilnoj aplikaciji banke (IPS skeniraj &amp; plati) i potvrdite plaćanje.</p>
+
+<dl>
+  <dt>Primalac</dt><dd th:text="${page.payeeName}">Parking servis</dd>
+  <dt>Račun primaoca</dt><dd th:text="${page.payeeAccount}">999-0000000000001-51</dd>
+  <dt>Poziv na broj</dt><dd th:text="${page.reference}">97...</dd>
+  <dt>Važi do</dt><dd id="expires" th:attr="data-expires=${page.expiresAt}">-</dd>
+</dl>
+
+<p class="status" id="status">Čeka se plaćanje…</p>
+
+<details>
+  <summary>Sadržaj QR koda (NBS IPS)</summary>
+  <p><code th:text="${page.payload}">K:PR|V:01|...</code></p>
+</details>
+
+<script th:inline="javascript">
+  const statusUrl = /*[[@{/qr/{id}/status(id=${paymentId})}]]*/ '';
+  const expiresElement = document.getElementById('expires');
+  const expiresAt = new Date(expiresElement.dataset.expires);
+  const statusElement = document.getElementById('status');
+  const labels = { SUCCEEDED: 'Plaćanje je uspešno.', FAILED: 'Plaćanje nije uspelo.', EXPIRED: 'QR kôd je istekao.' };
+
+  function tick() {
+    const seconds = Math.max(0, Math.round((expiresAt - Date.now()) / 1000));
+    expiresElement.textContent = expiresAt.toLocaleTimeString() + ' (još ' + Math.floor(seconds / 60) + ':'
+      + String(seconds % 60).padStart(2, '0') + ')';
+  }
+
+  async function poll() {
+    try {
+      const response = await fetch(statusUrl, { cache: 'no-store' });
+      if (response.ok) {
+        const view = await response.json();
+        if (view.returnUrl) {
+          statusElement.textContent = (labels[view.status] || view.status) + ' Preusmeravanje…';
+          setTimeout(() => { location.href = view.returnUrl; }, 1500);
+          return;
+        }
+      }
+    } catch (ignored) {
+      // Network hiccup: keep polling.
+    }
+    setTimeout(poll, 2000);
+  }
+
+  tick();
+  setInterval(tick, 1000);
+  poll();
+</script>
+</body>
+</html>

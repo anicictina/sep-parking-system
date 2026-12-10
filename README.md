@@ -4,6 +4,8 @@ Lokalni PSP se sastoji od Spring Boot backenda u `psp/backend/`, Angular portala
 
 Plaćanje karticom (spec. "1. Plaćanje platnom karticom") se demonstrira kroz tri komponente: PSP izlaže javnu stranicu za izbor načina plaćanja (`/checkout/{token}`) i server-to-server API za klijente (`/api/payments`), a Acquirer banka izlaže svoju formu za unos kartice (`/pay/{paymentId}`). Tok je opisan u [docs/CARD_PAYMENT_FLOW.md](docs/CARD_PAYMENT_FLOW.md).
 
+Plaćanje QR kodom (spec. "2. Plaćanje QR kodom") koristi isti tok, ali banka umesto forme prikazuje NBS IPS QR kôd (`/qr/{paymentId}`). Kupac ga plaća iz mobilne aplikacije banke, a PSP sam proverava konačan status kod banke. Tok, format QR koda, konverzija u RSD i API mobilne aplikacije opisani su u [docs/QR_PAYMENT_FLOW.md](docs/QR_PAYMENT_FLOW.md).
+
 ## 1. Provera razvojnih alata
 
 Potrebni su JDK 21, Maven, Node.js 24 LTS i npm, uz Docker Desktop sa Compose v2 ili lokalni PostgreSQL 18.
@@ -65,6 +67,14 @@ try {
 | `BANK_FORM_BASE_URL`, `BANK_FORM_TTL` | Adresa forme za unos kartice i vreme važenja forme (podrazumevano `5m`). |
 | `BANK_PSP_MERCHANT_ID`, `BANK_PSP_HMAC_SECRET` | Isti par vrednosti kao `PSP_ACQUIRER_MERCHANT_ID` / `PSP_ACQUIRER_HMAC_SECRET` — ovo je deljeni ugovor između PSP-a i banke. |
 | `BANK_PSP_NOTIFY_URL`, `BANK_PSP_RETURN_BASE_URL` | Podrazumevano `http://127.0.0.1:8080/api/acquirer/notifications` i `http://127.0.0.1:8080/api/acquirer/return` — PSP-ove rute koje banka poziva. |
+| `PSP_QR_STATUS_POLL_INTERVAL` | Podrazumevano `5s`. Koliko često PSP proverava kod banke status QR transakcija koje su još `PENDING`. |
+| `BANK_HTTP_ADDRESS` | Podrazumevano `127.0.0.1`. Postavi `0.0.0.0` da bi mobilna aplikacija sa telefona u istoj mreži mogla da pristupi banci. |
+| `BANK_CODE` | Trocifrena oznaka banke u brojevima računa, podrazumevano `999`. |
+| `BANK_QR_PAYEE_ACCOUNT`, `BANK_QR_PAYEE_NAME` | Račun i naziv primaoca u QR kodu (prodavac). Račun mora imati 18 cifara i ispravan kontrolni broj (npr. `999000000000000151`). Banka ga kreira pri pokretanju. Ako su prazni, QR plaćanje nije dostupno. |
+| `BANK_QR_PAYMENT_CODE`, `BANK_QR_PURPOSE` | Šifra plaćanja (podrazumevano `221`) i svrha plaćanja u QR kodu. |
+| `BANK_FX_BASE_URL`, `BANK_FX_RATE_TYPE`, `BANK_FX_CACHE_TTL` | Izvor NBS kursne liste (podrazumevano `https://kurs.resenje.org`), vrsta kursa (`sell`, `middle` ili `buy`) i trajanje keša. |
+| `BANK_FX_STATIC_RATES` | Opciono, fiksni kursevi za rad bez interneta, npr. `EUR=117.5,USD=101`. |
+| `BANK_MOBILE_SESSION_TTL` | Trajanje prijave u mobilnoj aplikaciji, podrazumevano `30m`. |
 
 Oba backenda (`psp/backend/` i `bank/backend/`) učitavaju isti korenski `.env` pri pokretanju. Pošto PSP i banka moraju da se slažu oko `MERCHANT_ID` i deljenog HMAC ključa, `PSP_ACQUIRER_MERCHANT_ID`/`PSP_ACQUIRER_HMAC_SECRET` i `BANK_PSP_MERCHANT_ID`/`BANK_PSP_HMAC_SECRET` postavi na iste vrednosti. Vrednosti možeš postaviti i za trenutni PowerShell proces, na primer `$env:PSP_DB_PORT = '5432'`. Promenljive procesa imaju prednost nad `.env`. Ako je `PSP_JWT_SECRET` postavljen samo u trenutnom terminalu, upiši ga u korenski `.env` pre nego što zatvoriš terminal. Prazna vrednost iz šablona ne može da se koristi kao JWT ključ. Fajl `.env` je ignorisan u Git-u.
 
@@ -161,6 +171,24 @@ powershell -ExecutionPolicy Bypass -File scripts/demo-card-payment.ps1
 ```
 
 Skripta ispisuje checkout URL — otvori ga u browseru, izaberi "Platna kartica" i plati jednom od test kartica iz tabele iznad.
+
+## 7. Demonstracija plaćanja QR kodom
+
+Ista skripta sa `-Method QR` pretplaćuje demo klijenta na QR plaćanje. Sa `-Currency EUR` se vidi i konverzija u RSD.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/demo-card-payment.ps1 -Method QR -Amount 2.50 -Currency EUR
+```
+
+Otvori ispisani checkout URL i izaberi "QR kod". Banka prikazuje NBS IPS QR kôd, iznos u RSD i primenjeni kurs. Plati ga iz mobilne aplikacije banke (`bank/mobile`, pokretanje na telefonu je opisano u [bank/mobile/README.md](bank/mobile/README.md)) kao jedan od demo korisnika:
+
+| Korisnik | Lozinka | Stanje |
+|---|---|---|
+| `ana` | `Ana-Kupac-2026` | 50.000 RSD |
+| `marko` | `Marko-Kupac-2026` | 100.000 RSD |
+| `petar` | `Petar-Kupac-2026` | 10 RSD — plaćanje je odbijeno |
+
+Stranica sa QR kodom sama prepoznaje kada je nalog plaćen i preusmerava kupca preko PSP-a na `successUrl`/`failedUrl` klijenta. Sadržaj QR koda je ispisan ispod slike, pa se može proveriti i na [NBS validatoru](https://ips.nbs.rs/).
 
 ## PSP Dashboard API
 

@@ -34,7 +34,8 @@ class PaymentFormService {
 
     @Transactional
     SubmissionResult submit(String paymentId, CardPaymentForm form) {
-        var paymentRequest = paymentRequests.lockByPaymentId(paymentId).orElse(null);
+        var paymentRequest = paymentRequests.lockByPaymentId(paymentId)
+                .filter(candidate -> candidate.getChannel() == PaymentChannel.CARD).orElse(null);
         if (paymentRequest == null) {
             return new SubmissionResult(Outcome.CLOSED, null, null);
         }
@@ -86,7 +87,8 @@ class PaymentFormService {
     }
 
     private boolean isUsable(PaymentRequest paymentRequest) {
-        return paymentRequest != null && paymentRequest.getStatus() == PaymentRequestStatus.PENDING
+        return paymentRequest != null && paymentRequest.getChannel() == PaymentChannel.CARD
+                && paymentRequest.getStatus() == PaymentRequestStatus.PENDING
                 && !paymentRequest.isAttemptUsed() && !paymentRequest.isExpired(Instant.now());
     }
 

@@ -14,6 +14,7 @@ import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
+import rs.sep.bank.ledger.Account;
 import rs.sep.bank.ledger.Card;
 import rs.sep.bank.ledger.CardBrand;
 import rs.sep.bank.merchant.BankMerchant;
@@ -49,6 +50,34 @@ public class PaymentRequest {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 16)
     private PaymentRequestStatus status;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, updatable = false, length = 8)
+    private PaymentChannel channel;
+
+    /** IPS QR only: "model + poziv na broj" (tag RO) linking a scanned code to this request. */
+    @Column(unique = true, updatable = false, length = 25)
+    private String qrReference;
+
+    /** IPS QR only: the exact payload shown to the customer; a scanned code must match it byte for byte. */
+    @Column(updatable = false, length = 512)
+    private String qrPayload;
+
+    /** IPS QR only: the RSD amount actually charged (NBS IPS supports only RSD). */
+    @Column(updatable = false, precision = 19, scale = 4)
+    private BigDecimal settlementAmount;
+
+    /** IPS QR only: RSD per unit of {@link #currency} used for the conversion. */
+    @Column(updatable = false, precision = 19, scale = 6)
+    private BigDecimal exchangeRate;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "payee_account_id", updatable = false)
+    private Account payeeAccount;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "payer_account_id")
+    private Account payerAccount;
 
     @Column(nullable = false)
     private boolean attemptUsed;
@@ -89,11 +118,42 @@ public class PaymentRequest {
         this.amount = amount;
         this.currency = currency;
         this.status = PaymentRequestStatus.PENDING;
+        this.channel = PaymentChannel.CARD;
         this.attemptUsed = false;
         this.expiresAt = expiresAt;
         Instant now = Instant.now();
         this.createdAt = now;
         this.updatedAt = now;
+    }
+
+    /** Spec. "2. Plaćanje QR kodom": same request, but korak 4 is an IPS QR code paid from a mobile app. */
+    static PaymentRequest qr(BankMerchant bankMerchant, String stan, Instant pspTimestamp, String paymentId,
+                             BigDecimal amount, String currency, Instant expiresAt, Account payeeAccount,
+                             String qrReference, String qrPayload, BigDecimal settlementAmount, BigDecimal exchangeRate) {
+        var request = new PaymentRequest(bankMerchant, stan, pspTimestamp, paymentId, amount, currency, expiresAt);
+        request.channel = PaymentChannel.QR;
+        request.payeeAccount = payeeAccount;
+        request.qrReference = qrReference;
+        request.qrPayload = qrPayload;
+        request.settlementAmount = settlementAmount;
+        request.exchangeRate = exchangeRate;
+        return request;
+    }
+
+    void succeedQr(Account payer, UUID globalTransactionId, Instant acquirerTimestamp) {
+        this.status = PaymentRequestStatus.SUCCEEDED;
+        this.payerAccount = payer;
+        this.globalTransactionId = globalTransactionId;
+        this.acquirerTimestamp = acquirerTimestamp;
+        this.updatedAt = Instant.now();
+    }
+
+    void failQr(Account payer, UUID globalTransactionId, Instant acquirerTimestamp) {
+        this.status = PaymentRequestStatus.FAILED;
+        this.payerAccount = payer;
+        this.globalTransactionId = globalTransactionId;
+        this.acquirerTimestamp = acquirerTimestamp;
+        this.updatedAt = Instant.now();
     }
 
     public boolean isExpired(Instant now) {
@@ -168,6 +228,38 @@ public class PaymentRequest {
 
     public PaymentRequestStatus getStatus() {
         return status;
+    }
+
+    public PaymentChannel getChannel() {
+        return channel;
+    }
+
+    public String getQrReference() {
+        return qrReference;
+    }
+
+    public String getQrPayload() {
+        return qrPayload;
+    }
+
+    public BigDecimal getSettlementAmount() {
+        return settlementAmount;
+    }
+
+    public BigDecimal getExchangeRate() {
+        return exchangeRate;
+    }
+
+    public Account getPayeeAccount() {
+        return payeeAccount;
+    }
+
+    public Account getPayerAccount() {
+        return payerAccount;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
     }
 
     public boolean isAttemptUsed() {

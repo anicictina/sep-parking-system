@@ -19,6 +19,10 @@ public class Account {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
+    /** 18-digit account number (bank code, account, mod 97 control digits); used by IPS QR payments. */
+    @Column(unique = true, updatable = false, length = 18)
+    private String accountNumber;
+
     @Column(nullable = false, length = 160)
     private String ownerName;
 
@@ -41,6 +45,11 @@ public class Account {
         this.createdAt = Instant.now();
     }
 
+    public Account(String accountNumber, String ownerName, BigDecimal balance, String currency) {
+        this(ownerName, balance, currency);
+        this.accountNumber = accountNumber;
+    }
+
     public boolean reserve(BigDecimal amount, String currency) {
         if (!this.currency.equals(currency) || balance.compareTo(amount) < 0) {
             return false;
@@ -49,8 +58,24 @@ public class Account {
         return true;
     }
 
+    public boolean hasFunds(BigDecimal amount, String currency) {
+        return this.currency.equals(currency) && balance.compareTo(amount) >= 0;
+    }
+
+    /** Credits the payee's account (IPS transfers settle immediately within this single bank). */
+    public void credit(BigDecimal amount, String currency) {
+        if (!this.currency.equals(currency) || amount.signum() <= 0) {
+            throw new IllegalArgumentException("Credit must be a positive amount in the account currency.");
+        }
+        balance = balance.add(amount);
+    }
+
     public UUID getId() {
         return id;
+    }
+
+    public String getAccountNumber() {
+        return accountNumber;
     }
 
     public String getOwnerName() {

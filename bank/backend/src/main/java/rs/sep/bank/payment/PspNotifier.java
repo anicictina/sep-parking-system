@@ -9,6 +9,8 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import tools.jackson.databind.ObjectMapper;
 
 /**
@@ -53,6 +55,23 @@ class PspNotifier {
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
         }
+    }
+
+    /**
+     * Notifies the PSP only once the surrounding transaction has committed, so the PSP never learns about an
+     * outcome that is later rolled back, and a status query it makes right away already sees the final status.
+     */
+    void notifyPspAfterCommit(PaymentRequest paymentRequest) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            notifyPsp(paymentRequest);
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                notifyPsp(paymentRequest);
+            }
+        });
     }
 
     String returnUrl(String paymentId) {
