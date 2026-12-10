@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import rs.sep.psp.audit.AuditEventType;
 import rs.sep.psp.audit.AuditOutcome;
 import rs.sep.psp.audit.PortalAuditService;
+import rs.sep.psp.payment.PaymentTransaction;
 import rs.sep.psp.payment.PaymentTransactionRepository;
 import rs.sep.psp.payment.PaymentTransactionStatus;
 import rs.sep.psp.web.PortalApiException;
@@ -48,7 +49,8 @@ class AcquirerCallbackService {
             throw new PortalApiException(HttpStatus.UNAUTHORIZED, "invalid_signature", "Signature is invalid.");
         }
 
-        var transaction = transactions.findByStan(notification.stan())
+        // Locked: the bank's notification and the status poller may report the same outcome concurrently.
+        var transaction = transactions.lockByStan(notification.stan())
                 .filter(candidate -> notification.paymentId().equals(candidate.getPaymentId()))
                 .orElseThrow(() -> new PortalApiException(HttpStatus.NOT_FOUND, "transaction_not_found",
                         "Transaction was not found."));
@@ -58,9 +60,36 @@ class AcquirerCallbackService {
         }
 
         transaction.complete(status, notification.globalTransactionId(), notification.acquirerTimestamp());
-        audit.record(AuditEventType.PAYMENT_TRANSACTION_UPDATE, AuditOutcome.SUCCESS, null,
-                transaction.getMerchant().getId(), transaction.getId());
-        notifier.notifyMerchant(transaction);
+        finalized(transaction);
+    }
+
+    /**
+     * Applies a status the PSP itself fetched from the bank (spec. "PSP mora imati mehanizam kojim proverava
+     * konačan status QR transakcije i obaveštava parking sistem"). Returns true if the transaction was finalized.
+     */
+    @Transactional
+    boolean reconcile(AcquirerPaymentStatus bankStatus) {
+        var transaction = transactions.lockByStan(bankStatus.stan())
+                .filter(candidate -> bankStatus.paymentId() != null && bankStatus.paymentId().equals(candidate.getPaymentId()))
+                .orElse(null);
+        if (transaction == null || transaction.getStatus() != PaymentTransactionStatus.PENDING) {
+            return false;
+        }
+        switch (bankStatus.status()) {
+            case "SUCCEEDED", "FAILED" -> {
+                if (bankStatus.globalTransactionId() == null || bankStatus.acquirerTimestamp() == null) {
+                    return false;
+                }
+                transaction.complete(PaymentTransactionStatus.valueOf(bankStatus.status()),
+                        bankStatus.globalTransactionId(), bankStatus.acquirerTimestamp());
+            }
+            case "EXPIRED" -> transaction.expire();
+            default -> {
+                return false;
+            }
+        }
+        finalized(transaction);
+        return true;
     }
 
     @Transactional(readOnly = true)
@@ -68,6 +97,12 @@ class AcquirerCallbackService {
         var transaction = transactions.findByPaymentId(paymentId).orElseThrow(() ->
                 new PortalApiException(HttpStatus.NOT_FOUND, "transaction_not_found", "Transaction was not found."));
         return notifier.redirectTarget(transaction);
+    }
+
+    private void finalized(PaymentTransaction transaction) {
+        audit.record(AuditEventType.PAYMENT_TRANSACTION_UPDATE, AuditOutcome.SUCCESS, null,
+                transaction.getMerchant().getId(), transaction.getId());
+        notifier.notifyMerchant(transaction);
     }
 
     private static PaymentTransactionStatus parseStatus(String value) {

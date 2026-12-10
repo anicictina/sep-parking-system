@@ -41,7 +41,8 @@ import static org.assertj.core.api.Assertions.assertThat;
         "spring.datasource.password=${PSP_TEST_DB_PASSWORD}",
         "psp.jwt.issuer=https://psp.test",
         "psp.jwt.ttl=15m",
-        "psp.cors.origin=http://localhost:4200"
+        "psp.cors.origin=http://localhost:4200",
+        "psp.scheduling.enabled=false"
 })
 class PortalSecurityIntegrationTest {
 

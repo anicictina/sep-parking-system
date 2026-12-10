@@ -17,7 +17,8 @@ spring:
     cache: false
 
 server:
-  address: 127.0.0.1
+  # Set BANK_HTTP_ADDRESS=0.0.0.0 to let the mobile banking app on a phone reach the bank over the local network.
+  address: ${BANK_HTTP_ADDRESS:127.0.0.1}
   port: ${BANK_HTTP_PORT:8090}
 
 management:
@@ -34,6 +35,20 @@ logging:
     org.hibernate.orm.jdbc.error: OFF
 
 bank:
+  # 3-digit bank code used for this bank's 18-digit account numbers.
+  code: ${BANK_CODE:999}
+  qr:
+    payee-account: ${BANK_QR_PAYEE_ACCOUNT:}
+    payee-name: ${BANK_QR_PAYEE_NAME:}
+    payment-code: ${BANK_QR_PAYMENT_CODE:221}
+    purpose: ${BANK_QR_PURPOSE:Placanje usluge}
+  fx:
+    base-url: ${BANK_FX_BASE_URL:https://kurs.resenje.org}
+    rate-type: ${BANK_FX_RATE_TYPE:sell}
+    cache-ttl: ${BANK_FX_CACHE_TTL:10m}
+    static-rates: ${BANK_FX_STATIC_RATES:}
+  mobile:
+    session-ttl: ${BANK_MOBILE_SESSION_TTL:30m}
   psp:
     merchant-id: ${BANK_PSP_MERCHANT_ID:}
     hmac-secret: ${BANK_PSP_HMAC_SECRET:}

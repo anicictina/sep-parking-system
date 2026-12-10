@@ -6,7 +6,17 @@
     Requires the PSP backend (and, to actually complete a payment on the checkout page,
     the bank backend) to already be running. Reads PSP_ADMIN_EMAIL / PSP_ADMIN_PASSWORD
     from the repository's root .env file.
+
+    -Method QR subscribes the demo merchant to IPS QR payments instead of cards;
+    -Amount / -Currency set the transaction (e.g. -Amount 2.50 -Currency EUR to see the RSD conversion).
 #>
+param(
+    [ValidateSet('CARD', 'QR')]
+    [string]$Method = 'CARD',
+    [decimal]$Amount = 150,
+    [ValidatePattern('^[A-Z]{3}$')]
+    [string]$Currency = 'RSD'
+)
 
 $ErrorActionPreference = 'Stop'
 
@@ -44,7 +54,7 @@ $registration = Invoke-RestMethod -Method Post -Uri "$baseUrl/api/admin/merchant
     -ContentType 'application/json' -Body (@{
         name = $merchantName
         email = $merchantEmail
-        initialPaymentMethod = 'CARD'
+        initialPaymentMethod = $Method
     } | ConvertTo-Json)
 
 Write-Host "Prijava novog klijenta i promena privremene lozinke..."
@@ -81,8 +91,8 @@ $initialized = Invoke-RestMethod -Method Post -Uri "$baseUrl/api/payments" -Cont
     'X-Psp-Merchant-Id' = $apiKeyId
     'X-Psp-Api-Key' = $apiSecret
 } -Body (@{
-    amount = 150.0000
-    currency = 'RSD'
+    amount = $Amount
+    currency = $Currency
     merchantOrderId = $merchantOrderId
     merchantTimestamp = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
 } | ConvertTo-Json)
