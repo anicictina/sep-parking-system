@@ -1,0 +1,108 @@
+@startuml bank-data-model
+hide circle
+skinparam linetype ortho
+
+entity "BANK_MERCHANTS" as bank_merchants {
+  * id : uuid <<PK>>
+  --
+  * merchant_id : varchar <<UK>>
+  * hmac_secret : varchar
+  * display_name : varchar
+  payee_account_id : uuid <<FK>>
+  * created_at : timestamptz
+  ..
+  payee_account_id: račun za QR uplate (V2)
+}
+
+entity "ACCOUNTS" as accounts {
+  * id : uuid <<PK>>
+  --
+  * owner_name : varchar
+  * balance : numeric(19,4)
+  * currency : varchar
+  account_number : varchar <<UK>>
+  * created_at : timestamptz
+  ..
+  account_number: 18 cifara (V2, za IPS QR)
+}
+
+entity "CARDS" as cards {
+  * id : uuid <<PK>>
+  --
+  * account_id : uuid <<FK>>
+  * pan_hash : varchar <<UK>>
+  * pan_last4 : varchar
+  * brand : varchar
+  * expiry_month : smallint
+  * expiry_year : smallint
+  * cvv_hash : varchar
+  * holder_name : varchar
+  * created_at : timestamptz
+  ..
+  PAN/CVV se ne čuvaju - samo heš (spec. 4a-4b)
+}
+
+entity "PAYMENT_REQUESTS" as payment_requests {
+  * id : uuid <<PK>>
+  --
+  * bank_merchant_id : uuid <<FK>>
+  * stan : varchar <<UK>>
+  * psp_timestamp : timestamptz
+  * payment_id : varchar <<UK>>
+  * amount : numeric(19,4)
+  * currency : varchar
+  * status : varchar
+  * attempt_used : boolean
+  card_id : uuid <<FK>>
+  card_last4 : varchar
+  card_brand : varchar
+  global_transaction_id : uuid
+  acquirer_timestamp : timestamptz
+  * channel : varchar
+  qr_reference : varchar <<UK>>
+  qr_payload : varchar
+  settlement_amount : numeric(19,4)
+  exchange_rate : numeric(19,6)
+  payee_account_id : uuid <<FK>>
+  payer_account_id : uuid <<FK>>
+  * expires_at : timestamptz
+  * created_at : timestamptz
+  * updated_at : timestamptz
+  ..
+  channel: CARD / QR
+  QR polja obavezna samo kad je channel = QR
+  attempt_used: jedan pokušaj po nalogu (spec. 4d)
+}
+
+entity "BANK_USERS" as bank_users {
+  * id : uuid <<PK>>
+  --
+  * username : varchar <<UK>>
+  * password_hash : varchar
+  * full_name : varchar
+  * account_id : uuid <<FK>>
+  * created_at : timestamptz
+  ..
+  korisnici mobilne aplikacije banke
+}
+
+entity "MOBILE_SESSIONS" as mobile_sessions {
+  * id : uuid <<PK>>
+  --
+  * token_hash : varchar <<UK>>
+  * bank_user_id : uuid <<FK>>
+  * expires_at : timestamptz
+  * created_at : timestamptz
+  ..
+  heš aktivnog mobilnog tokena
+}
+
+bank_merchants ||--o{ payment_requests : "inicira PSP (po STAN-u)"
+bank_merchants }o--o| accounts       : "payee_account_id\n(QR primalac po trgovcu)"
+accounts       ||--o{ cards          : "ima kartice"
+accounts       |o--o{ payment_requests : "payer_account_id\n(QR platilac)"
+accounts       |o--o{ payment_requests : "payee_account_id\n(QR primalac na nalogu)"
+cards          |o--o{ payment_requests : "card_id\n(kartično plaćanje)"
+accounts       ||--o{ bank_users     : "nalog mobilne aplikacije"
+bank_users     ||--o{ mobile_sessions : "aktivne prijave"
+@enduml

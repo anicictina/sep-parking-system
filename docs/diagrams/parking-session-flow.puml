@@ -1,0 +1,64 @@
+@startuml parking-session-flow
+actor "Korisnik\n(browser)" as K
+participant "Parking\nfrontend" as PFE
+participant "Parking\nbackend" as PBE
+participant "PSP" as PSP
+participant "Acquirer\nbanka" as B
+
+K -> PFE : Bira zonu, vozilo, trajanje
+activate PFE
+PFE -> PBE : POST /api/sessions
+activate PBE
+PBE -> PBE : Validira pravila zone\n(trajanje, radno vreme naplate)
+PBE -> PBE : Racuna cenu (ZonePricing),\nkreira session (PENDING_PAYMENT)\n+ session_payment (merchantOrderId)
+PBE -> PSP : POST /api/payments\n(MERCHANT_ID, API_KEY, AMOUNT,\nCURRENCY, MERCHANT_ORDER_ID, TIMESTAMP)
+activate PSP
+PSP --> PBE : 201 { checkoutUrl }
+deactivate PSP
+PBE --> PFE : { sessionId, checkoutUrl }
+deactivate PBE
+PFE --> K : window.location = checkoutUrl\n(redirect na drugi origin)
+deactivate PFE
+
+note over K, B
+  Tok plaćanja karticom / QR kodom:
+  vidi CARD_PAYMENT_FLOW.md / QR_PAYMENT_FLOW.md
+end note
+
+B ->> PSP : Konačan status transakcije\n(nakon što je upisan u PSP bazi)
+PSP ->> PBE : POST {callbackUrl} = /api/psp/callback\n{ merchantOrderId, status, globalTransactionId }
+activate PBE
+PBE -> PSP : GET /api/payments/{merchantOrderId}\n(nezavisna potvrda - vidi napomenu ispod)
+activate PSP
+PSP --> PBE : Autoritativan status
+deactivate PSP
+
+alt status == SUCCEEDED
+  PBE -> PBE : Aktivira sesiju\n(starts_at = sad, ends_at = sad + trajanje)
+else status in {FAILED, CANCELED, ERROR, EXPIRED}
+  PBE -> PBE : Sesija -> PAYMENT_FAILED\n(bez aktivacije)
+end
+deactivate PBE
+
+PSP --> K : 303 redirect na successUrl / failedUrl / errorUrl\n(sve: parking frontend /result)
+K -> PFE : GET /result?merchantOrderId=...&status=...
+activate PFE
+PFE -> PBE : GET /api/sessions/by-order/{merchantOrderId}\n(javna ruta)
+activate PBE
+PBE -> PBE : Ako je plaćanje još PENDING,\nponovi proveru kod PSP-a\n(ista logika kao callback)
+PBE --> PFE : Autoritativan status sesije\n(iz baze, ne iz query parametara)
+deactivate PBE
+PFE --> K : Prikazuje "Parking je aktivan" /\n"Plaćanje nije uspelo" / "Čekamo potvrdu"
+deactivate PFE
+
+note over PBE
+  Ključno pravilo: PSP danas šalje callback
+  bez potpisa/autentifikacije. Parking backend
+  zato nikad ne veruje polju "status" iz tela
+  callback-a - uvek nezavisno potvrđuje status
+  preko GET /api/payments/{merchantOrderId}.
+  Ista logika (reconcileAndGet) se koristi i za
+  callback i za "by-order" proveru, pod
+  zaključanim redom - pa je upis idempotentan.
+end note
+@enduml

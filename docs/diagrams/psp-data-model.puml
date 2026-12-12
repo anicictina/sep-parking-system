@@ -1,0 +1,107 @@
+@startuml psp-data-model
+hide circle
+skinparam linetype ortho
+
+entity "MERCHANTS" as merchants {
+  * id : uuid <<PK>>
+  --
+  * name : varchar
+  * created_at : timestamptz
+}
+
+entity "PORTAL_USERS" as portal_users {
+  * id : uuid <<PK>>
+  --
+  merchant_id : uuid <<FK>>
+  * email : varchar <<UK>>
+  * password_hash : varchar
+  * role : varchar
+  * status : varchar
+  * must_change_password : boolean
+  * credential_version : bigint
+  * created_at : timestamptz
+  ..
+  merchant_id: NULL za super administratora
+}
+
+entity "PAYMENT_METHODS" as payment_methods {
+  * id : uuid <<PK>>
+  --
+  * code : varchar <<UK>>
+  * available : boolean
+}
+
+entity "MERCHANT_PAYMENT_METHODS" as merchant_payment_methods {
+  * id : uuid <<PK>>
+  --
+  * merchant_id : uuid <<FK>>
+  * payment_method_id : uuid <<FK>>
+  * active : boolean
+  * created_at : timestamptz
+  ..
+  (merchant_id, payment_method_id): jedinstven par
+}
+
+entity "MERCHANT_INTEGRATIONS" as merchant_integrations {
+  * id : uuid <<PK>>
+  --
+  * merchant_id : uuid <<FK, UK>>
+  * api_key_id : varchar <<UK>>
+  * api_key_hash : varchar
+  * status : varchar
+  * callback_url : varchar
+  * success_url : varchar
+  * failed_url : varchar
+  * error_url : varchar
+  * created_at : timestamptz
+}
+
+entity "AUDIT_EVENTS" as audit_events {
+  * id : uuid <<PK>>
+  --
+  actor_user_id : uuid <<FK>>
+  merchant_id : uuid <<FK>>
+  * event_type : varchar
+  * outcome : varchar
+  correlation_id : uuid
+  * occurred_at : timestamptz
+  ..
+  actor_user_id / merchant_id: opciono
+}
+
+entity "PAYMENT_TRANSACTIONS" as payment_transactions {
+  * id : uuid <<PK>>
+  --
+  * merchant_id : uuid <<FK>>
+  payment_method_id : uuid <<FK>>
+  * merchant_order_id : varchar
+  * amount : numeric(19,4)
+  * currency : varchar
+  * status : varchar
+  * merchant_timestamp : timestamptz
+  * checkout_token : varchar <<UK>>
+  stan : varchar <<UK>>
+  psp_timestamp : timestamptz
+  payment_id : varchar <<UK>>
+  payment_url : varchar
+  global_transaction_id : varchar
+  acquirer_timestamp : timestamptz
+  callback_delivered_at : timestamptz
+  * expires_at : timestamptz
+  * created_at : timestamptz
+  * updated_at : timestamptz
+  ..
+  (merchant_id, merchant_order_id): jedinstven par
+  payment_method_id: NULL pre izbora metode
+}
+
+merchants |o--o{ portal_users : "ima predstavnike"
+merchants ||--o{ merchant_payment_methods : "bira metode"
+payment_methods ||--o{ merchant_payment_methods : "ima pretplate"
+merchants ||--o| merchant_integrations : "ima integraciju"
+portal_users |o--o{ audit_events : "pokreće događaj"
+merchants |o--o{ audit_events : "predmet događaja"
+merchants ||--o{ payment_transactions : "inicira"
+payment_methods |o--o{ payment_transactions : "izabrana metoda"
+merchant_payment_methods |o--o{ payment_transactions : "ograničava izbor"
+@enduml

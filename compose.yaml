@@ -31,6 +31,23 @@ services:
     volumes:
       - bank-db-data:/var/lib/postgresql
 
+  parking-db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: ${PARKING_DB_NAME:-parking}
+      POSTGRES_USER: ${PARKING_DB_USER:-parking}
+      POSTGRES_PASSWORD: ${PARKING_DB_PASSWORD:?Set PARKING_DB_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:${PARKING_DB_PORT:-5435}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    volumes:
+      - parking-db-data:/var/lib/postgresql
+
 volumes:
   psp-db-data:
   bank-db-data:
+  parking-db-data:

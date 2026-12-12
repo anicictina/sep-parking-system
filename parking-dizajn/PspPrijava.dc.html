@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="sr">
+<head>
+<meta charset="utf-8">
+<title>PlatniMost PSP – prijava</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#121212}
+a{color:#F5C842;text-decoration:none}a:hover{color:#FFE08A}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #121212; background: #121212; min-height: 100%; padding: 32px 0 56px">
+<div style="max-width: 1280px; margin: 0 auto; padding: 0 32px; display: flex; flex-direction: column; gap: 32px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; color: #fff">
+<span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 24px; letter-spacing: -0.03em; display: flex; align-items: center; gap: 10px">
+<span style="width: 32px; height: 32px; border-radius: 9px; background: #F5C842; display: inline-flex; align-items: center; justify-content: center">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#121212" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M3 15c3-6 15-6 18 0M7 15v4M17 15v4M12 11v8"></path></svg></span>PlatniMost PSP</span>
+<span style="font-size: 13px; color: #BDBDB5">Prijava · MFA · prva prijava klijenta</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 20px">
+
+<form style="flex: 1 1 340px; min-width: 0; background: #F7F7F4; border-radius: 28px; padding: 32px; display: flex; flex-direction: column; gap: 18px">
+<span style="font-size: 13px; font-weight: 600; color: #6B6B6B">KORAK 1</span>
+<h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 30px; font-weight: 600; letter-spacing: -0.02em">Prijava</h1>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 500; color: #4A4A4A">Email
+<input type="email" placeholder="admin@firma.rs" style="font: inherit; font-size: 15px; padding: 13px 14px; border-radius: 12px; border: 1px solid #D6D6CF; background: #fff"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 500; color: #4A4A4A">Lozinka
+<input type="password" placeholder="••••••••••••" style="font: inherit; font-size: 15px; padding: 13px 14px; border-radius: 12px; border: 1px solid #D6D6CF; background: #fff"></label>
+<span style="font-size: 13px; color: #6B6B6B">Nalog se zaključava posle 10 neuspešnih pokušaja.</span>
+<button type="button" style="margin-top: auto; font: inherit; font-weight: 600; font-size: 15px; min-height: 50px; border-radius: 999px; border: 0; background: #121212; color: #fff; cursor: pointer">Nastavi</button>
+</form>
+
+<form style="flex: 1 1 340px; min-width: 0; background: #F7F7F4; border-radius: 28px; padding: 32px; display: flex; flex-direction: column; gap: 18px">
+<span style="font-size: 13px; font-weight: 600; color: #6B6B6B">KORAK 2</span>
+<h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 30px; font-weight: 600; letter-spacing: -0.02em">Dvofaktorska potvrda</h2>
+<p style="margin: 0; font-size: 15px; line-height: 1.5; color: #4A4A4A">Unesi 6-cifreni kod iz Google ili Microsoft Authenticator aplikacije.</p>
+<div style="display: flex; gap: 8px">
+<input aria-label="Cifra 1" maxlength="1" placeholder="4" style="flex: 1; min-width: 0; height: 56px; text-align: center; font: inherit; font-family: 'Space Grotesk', sans-serif; font-size: 24px; font-weight: 600; border-radius: 12px; border: 1.5px solid #121212; background: #fff">
+<input aria-label="Cifra 2" maxlength="1" placeholder="8" style="flex: 1; min-width: 0; height: 56px; text-align: center; font: inherit; font-family: 'Space Grotesk', sans-serif; font-size: 24px; font-weight: 600; border-radius: 12px; border: 1.5px solid #121212; background: #fff">
+<input aria-label="Cifra 3" maxlength="1" placeholder="1" style="flex: 1; min-width: 0; height: 56px; text-align: center; font: inherit; font-family: 'Space Grotesk', sans-serif; font-size: 24px; font-weight: 600; border-radius: 12px; border: 1.5px solid #121212; background: #fff">
+<input aria-label="Cifra 4" maxlength="1" style="flex: 1; min-width: 0; height: 56px; text-align: center; font: inherit; font-size: 24px; border-radius: 12px; border: 2px solid #F5C842; background: #FFF6D6">
+<input aria-label="Cifra 5" maxlength="1" style="flex: 1; min-width: 0; height: 56px; text-align: center; font: inherit; font-size: 24px; border-radius: 12px; border: 1px solid #D6D6CF; background: #fff">
+<input aria-label="Cifra 6" maxlength="1" style="flex: 1; min-width: 0; height: 56px; text-align: center; font: inherit; font-size: 24px; border-radius: 12px; border: 1px solid #D6D6CF; background: #fff">
+</div>
+<span style="font-size: 13px; color: #6B6B6B">Kod se menja na svakih 30 sekundi.</span>
+<button type="button" style="margin-top: auto; font: inherit; font-weight: 600; font-size: 15px; min-height: 50px; border-radius: 999px; border: 0; background: #121212; color: #fff; cursor: pointer">Potvrdi</button>
+</form>
+
+<form style="flex: 1 1 340px; min-width: 0; background: #FFF6D6; border: 1.5px solid #F5C842; border-radius: 28px; padding: 32px; display: flex; flex-direction: column; gap: 18px">
+<span style="font-size: 13px; font-weight: 600; color: #5C5340">PRVA PRIJAVA KLIJENTA</span>
+<h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 30px; font-weight: 600; letter-spacing: -0.02em">Promeni lozinku</h2>
+<p style="margin: 0; font-size: 15px; line-height: 1.5; color: #4A4A4A">Privremenu lozinku od administratora moraš zameniti pre nastavka.</p>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 500; color: #4A4A4A">Nova lozinka
+<input type="password" placeholder="••••••••••••" style="font: inherit; font-size: 15px; padding: 13px 14px; border-radius: 12px; border: 1px solid #D9C98F; background: #fff"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 500; color: #4A4A4A">Ponovi lozinku
+<input type="password" placeholder="••••••••••••" style="font: inherit; font-size: 15px; padding: 13px 14px; border-radius: 12px; border: 1px solid #D9C98F; background: #fff"></label>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 13px">
+<li style="color: #1F6B40">✓ Najmanje 12 karaktera</li>
+<li style="color: #1F6B40">✓ Slova i brojevi</li>
+<li style="color: #5C5340">○ Različita od poslednje 4 lozinke</li>
+</ul>
+<button type="button" style="margin-top: auto; font: inherit; font-weight: 600; font-size: 15px; min-height: 50px; border-radius: 999px; border: 0; background: #121212; color: #fff; cursor: pointer">Sačuvaj i podesi MFA</button>
+</form>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":760}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

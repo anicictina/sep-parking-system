@@ -1,0 +1,42 @@
+@startuml card-payment-flow
+actor "Kupac\n(browser)" as K
+participant "Parking sistem\n(klijent)" as PS
+participant "PSP" as PSP
+participant "Acquirer\nbanka" as B
+
+PS -> PSP : POST /api/payments\n(MERCHANT_ID, API_KEY, AMOUNT, CURRENCY,\nMERCHANT_ORDER_ID, MERCHANT_TIMESTAMP)
+activate PSP
+PSP -> PSP : Kreira PENDING transakciju,\ngeneriše checkout token
+PSP --> PS : 201 { checkoutUrl }
+deactivate PSP
+PS --> K : Preusmeri na checkoutUrl
+
+K -> PSP : GET /api/checkout/{token}
+activate PSP
+PSP --> K : Ponuđene metode (CARD, ...)
+deactivate PSP
+K -> PSP : POST /api/checkout/{token}/method { CARD }
+activate PSP
+PSP -> B : POST /api/psp/payments\n(MERCHANT_ID, AMOUNT, CURRENCY, STAN, PSP_TIMESTAMP)\n+ HMAC potpis
+activate B
+B -> B : Validira PSP-a i MERCHANT_ID,\nkreira PaymentRequest
+B --> PSP : { PAYMENT_ID, PAYMENT_URL }
+deactivate B
+PSP --> K : 200 { redirectUrl = PAYMENT_URL }
+deactivate PSP
+K --> B : Preusmeri na PAYMENT_URL\n(GET /pay/{paymentId})
+
+activate B
+B --> K : Forma (iznos, logoi kartica)
+K -> B : POST /pay/{paymentId}\n(PAN, datum, CVV, ime)
+B -> B : Validacija (Lunova formula, MM/YY, CVV)\n+ jedan pokušaj
+B -> B : Provera kartice i stanja,\nrezervacija sredstava
+B -> PSP : POST /api/acquirer/notifications\n(STAN, GLOBAL_TRANSACTION_ID,\nACQUIRER_TIMESTAMP, status) + HMAC
+activate PSP
+PSP -> PSP : Upisuje konačan status transakcije
+PSP ->> PS : POST callbackUrl\n{ merchantOrderId, status }\n(asinhrono)
+B --> K : 303 redirect na\nPSP /api/acquirer/return/{paymentId}
+deactivate B
+PSP --> K : 303 redirect na\nsuccessUrl / failedUrl / errorUrl
+deactivate PSP
+@enduml

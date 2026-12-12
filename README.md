@@ -6,6 +6,8 @@ Plaćanje karticom (spec. "1. Plaćanje platnom karticom") se demonstrira kroz t
 
 Plaćanje QR kodom (spec. "2. Plaćanje QR kodom") koristi isti tok, ali banka umesto forme prikazuje NBS IPS QR kôd (`/qr/{paymentId}`). Kupac ga plaća iz mobilne aplikacije banke, a PSP sam proverava konačan status kod banke. Tok, format QR koda, konverzija u RSD i API mobilne aplikacije opisani su u [docs/QR_PAYMENT_FLOW.md](docs/QR_PAYMENT_FLOW.md).
 
+Online parking sistem (`parking/backend`, `parking/frontend`) je, iz ugla PSP-a, samo još jedan klijent — pokreće parking sesiju, inicijalizuje transakciju kod PSP-a i aktivira sesiju tek posle nezavisno potvrđenog uspešnog plaćanja. Dijagram sekvenci, pravilo za kašnjenje potvrde i model podataka opisani su u [docs/PARKING_SESSION_FLOW.md](docs/PARKING_SESSION_FLOW.md) i [docs/PARKING_DATA_MODEL.md](docs/PARKING_DATA_MODEL.md); uputstvo za pokretanje je u koraku 8 ispod.
+
 ## 1. Provera razvojnih alata
 
 Potrebni su JDK 21, Maven, Node.js 24 LTS i npm, uz Docker Desktop sa Compose v2 ili lokalni PostgreSQL 18.
@@ -163,7 +165,7 @@ mvn.cmd test
 
 ## 6. Demonstracija plaćanja karticom bez parking sistema
 
-Dok parking sistem (student 3) nije spreman, `scripts/demo-card-payment.ps1` odigrava njegovu ulogu kao PSP klijent: registruje klijenta kod super admina, izdaje integracioni ključ i inicijalizuje transakciju.
+Parking sistem (korak 8) je sada implementiran, ali `scripts/demo-card-payment.ps1` ostaje koristan za brzu, izolovanu proveru PSP-a i banke bez podizanja celog parking sistema: odigrava ulogu PSP klijenta — registruje klijenta kod super admina, izdaje integracioni ključ i inicijalizuje transakciju.
 
 ```powershell
 Set-Location ..
@@ -189,6 +191,45 @@ Otvori ispisani checkout URL i izaberi "QR kod". Banka prikazuje NBS IPS QR kôd
 | `petar` | `Petar-Kupac-2026` | 10 RSD — plaćanje je odbijeno |
 
 Stranica sa QR kodom sama prepoznaje kada je nalog plaćen i preusmerava kupca preko PSP-a na `successUrl`/`failedUrl` klijenta. Sadržaj QR koda je ispisan ispod slike, pa se može proveriti i na [NBS validatoru](https://ips.nbs.rs/).
+
+## 8. Parking sistem (student 3)
+
+`parking/backend` (Spring Boot, isti stack kao PSP i banka) i `parking/frontend` (Angular) implementiraju spec. "Online parking sistem" — krajnji korisnik se registruje, dodaje vozilo, bira zonu i trajanje, plaća preko PSP-a i prati aktivnu sesiju do isteka. Parking sistem je, iz ugla PSP-a, samo još jedan klijent (merchant) — isti ugovor koji je do sada odigravala `scripts/demo-card-payment.ps1`.
+
+Treća PostgreSQL baza (`parking-db`, port `5435`) se pokreće zajedno sa ostalima:
+
+```powershell
+docker compose up -d --wait psp-db bank-db parking-db
+```
+
+**Jednokratna registracija kod PSP-a** — pre prvog pokretanja, dok PSP backend radi, pokreni iz korena:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/register-parking-merchant.ps1
+```
+
+Skripta ispisuje `PARKING_PSP_MERCHANT_ID` i `PARKING_PSP_API_SECRET` — upiši ih u `.env` i restartuj `parking/backend` ako je već pokrenut. Ponovno pokretanje skripte registruje potpuno novog klijenta (PSP nema "upsert" registraciju), pa je pokreni samo jednom i sačuvaj ispisane vrednosti.
+
+Pokreni backend u novom terminalu, iz korena:
+
+```powershell
+Set-Location parking/backend
+mvn.cmd spring-boot:run
+```
+
+Flyway primenjuje migracije i seeduje tri demo zone. Provera: `Invoke-RestMethod http://127.0.0.1:8070/actuator/health`.
+
+Pokreni frontend u još jednom terminalu, iz korena:
+
+```powershell
+Set-Location parking/frontend
+npm.cmd ci
+npm.cmd start
+```
+
+Frontend namerno servira preko **HTTPS** (`ng serve --ssl`, samopotpisan sertifikat) na `https://localhost:4300` — PSP zahteva apsolutne HTTPS adrese za `successUrl`/`failedUrl`/`errorUrl`, bez izuzetka za localhost (vidi `docs/PSP_DASHBOARD_API.md`). Browser će pri prvom otvaranju prikazati upozorenje o sertifikatu — nastavi dalje ("Advanced" → "Proceed"). `PARKING_CORS_ORIGIN` u `.env` mora biti `https://localhost:4300` (ne `http://`), inače PSP backend odbija zahteve sa frontenda (CORS).
+
+Registruj se na `https://localhost:4300/register`, dodaj vozilo, pokreni parking u jednoj od tri demo zone i plati jednom od test kartica iz tabele u koraku 4 (zone imaju radno vreme naplate — van njega sistem ispravno odbija pokretanje sesije, npr. Zona 1/2 naplaćuju 07:00–21:00, Zona 3 je bez ograničenja). Pošto PSP/banka preusmerenje posle plaćanja predstavlja punu navigaciju na drugi origin, JWT (koji je, isto kao kod PSP Dashboard-a, samo u memoriji) se gubi — stranica rezultata (`/result`) zato ne zahteva prijavu i status čita preko javnog, nepogodivog `merchantOrderId`, nezavisno potvrđenog kod PSP-a (ne iz redirect parametara).
 
 ## PSP Dashboard API
 
