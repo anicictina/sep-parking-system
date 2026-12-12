@@ -6,6 +6,12 @@ Tri ekrana iz Claude Design canvasa:
 - `Dashboard.dc.html` – aktivne sesije, nova sesija, vozila, podsetnik, istorija plaćanja
 - `Status.dc.html` – povratak sa PSP-a: uspeh / čeka potvrdu / neuspeh
 
+PSP Dashboard (PlatniMost):
+
+- `PspKlijent.dc.html` – klijentski portal: metode plaćanja (bar jedna aktivna), transakcije, MERCHANT_ID / API ključ, povratni URL-ovi
+- `PspAdmin.dc.html` – super admin: klijenti, registracija klijenta, plug-inovi, audit log
+- `PspPrijava.dc.html` – prijava, MFA (Authenticator), obavezna promena lozinke pri prvoj prijavi
+
 Format: običan HTML sa inline stilovima. `{{...}}`, `<sc-for>` i `<sc-if>` su templating
 (petlje i uslovi), a podaci su u `renderVals()` u `<script>` na dnu svakog fajla.
 `support.js` nije uključen – fajlovi su referenca za izgled, ne za direktno pokretanje.
