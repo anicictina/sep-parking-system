@@ -1,0 +1,50 @@
+spring:
+  application:
+    name: parking-backend
+  config:
+    import:
+      - "optional:file:../../.env[.properties]"
+      - "optional:file:./.env[.properties]"
+  autoconfigure:
+    exclude: org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
+  datasource:
+    url: jdbc:postgresql://${PARKING_DB_HOST:127.0.0.1}:${PARKING_DB_PORT:5435}/${PARKING_DB_NAME:parking}
+    username: ${PARKING_DB_USER:parking}
+    password: ${PARKING_DB_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+
+server:
+  address: 127.0.0.1
+  port: ${PARKING_HTTP_PORT:8070}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+logging:
+  level:
+    org.hibernate.orm.jdbc.error: OFF
+
+parking:
+  jwt:
+    secret: ${PARKING_JWT_SECRET:}
+    issuer: ${PARKING_JWT_ISSUER:https://parking.local}
+    ttl: ${PARKING_JWT_TTL:15m}
+  cors:
+    origin: ${PARKING_CORS_ORIGIN:http://localhost:4300}
+  notifications:
+    default-before-expiry: ${PARKING_NOTIFY_BEFORE_EXPIRY:5m}
+  public:
+    base-url: ${PARKING_PUBLIC_BASE_URL:http://127.0.0.1:8070}
+  psp:
+    base-url: ${PARKING_PSP_BASE_URL:http://127.0.0.1:8080}
+    merchant-id: ${PARKING_PSP_MERCHANT_ID:}
+    api-secret: ${PARKING_PSP_API_SECRET:}

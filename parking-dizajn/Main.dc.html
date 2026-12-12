@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="sr">
+<head>
+<meta charset="utf-8">
+<title>Parkiraj – početna</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F3F3F0}
+a{color:#121212;text-decoration:none}a:hover{color:#555}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #121212; background: #F3F3F0; min-height: 100%">
+<div style="max-width: 1280px; margin: 0 auto; padding: 0 32px">
+
+<header style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 24px 0">
+<a href="#" style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 26px; letter-spacing: -0.03em; display: flex; align-items: center; gap: 8px">
+<span style="width: 32px; height: 32px; border-radius: 9px; background: #121212; color: #F5C842; display: inline-flex; align-items: center; justify-content: center; font-size: 19px">P</span>Parkiraj</a>
+<nav style="display: flex; gap: 32px; font-size: 15px; color: #4A4A4A; flex-wrap: wrap">
+<a href="#zone" style="color: #4A4A4A">Zone</a><a href="#kako" style="color: #4A4A4A">Kako radi</a><a href="#" style="color: #4A4A4A">Pomoć</a>
+</nav>
+<div style="display: flex; gap: 10px">
+<a href="#" style="padding: 12px 20px; border-radius: 999px; font-weight: 500; font-size: 15px">Prijava</a>
+<a href="#" style="padding: 12px 22px; border-radius: 999px; background: #121212; color: #fff; font-weight: 500; font-size: 15px">Registracija</a>
+</div>
+</header>
+
+<section style="display: flex; flex-wrap: wrap; gap: 48px; padding: 48px 0 72px; align-items: stretch">
+<div style="flex: 1 1 460px; min-width: 0; display: flex; flex-direction: column; gap: 28px">
+<span style="align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: #fff; border: 1px solid #E2E2DC; font-size: 13px; font-weight: 500">
+<span style="width: 8px; height: 8px; border-radius: 50%; background: #2E9E5B"></span>Naplata aktivna · Zona 1, Centar</span>
+<h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 64px; line-height: 1.02; letter-spacing: -0.035em">Parkiraj za par klikova.<br>Plati odmah.</h1>
+<p style="margin: 0; font-size: 18px; line-height: 1.55; color: #4A4A4A; max-width: 480px">Izaberi zonu, vozilo i trajanje. Cenu vidiš pre plaćanja, a podsetnik stiže 5 minuta pre isteka.</p>
+
+<form style="background: #fff; border-radius: 24px; padding: 24px; display: flex; flex-direction: column; gap: 18px; border: 1px solid #E2E2DC; box-shadow: 0 20px 40px -24px rgba(0,0,0,0.18)">
+<div style="display: flex; flex-wrap: wrap; gap: 12px">
+<label style="flex: 1 1 200px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 500; color: #4A4A4A">Zona / lokacija
+<select style="font: inherit; font-size: 15px; color: #121212; padding: 13px 14px; border-radius: 12px; border: 1px solid #D6D6CF; background: #FAFAF8"><option>Zona 1 · Centar</option><option>Zona 2 · Liman</option></select></label>
+<label style="flex: 1 1 200px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 500; color: #4A4A4A">Vozilo
+<select style="font: inherit; font-size: 15px; color: #121212; padding: 13px 14px; border-radius: 12px; border: 1px solid #D6D6CF; background: #FAFAF8"><option>NS 123-AB · Golf</option><option>+ Dodaj vozilo</option></select></label>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 13px; font-weight: 500; color: #4A4A4A">Trajanje <span style="color: #6B6B6B; font-weight: 400">· max 2 h u ovoj zoni</span></span>
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<sc-for list="{{durations}}" as="d" hint-placeholder-count="4">
+<button type="button" onClick="{{d.pick}}" style="{{d.style}}">{{d.label}}</button>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding-top: 18px; border-top: 1px dashed #D6D6CF">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 13px; color: #6B6B6B">Ukupno za plaćanje</span>
+<span style="font-family: 'Space Grotesk', sans-serif; font-size: 32px; font-weight: 600; letter-spacing: -0.02em">{{price}} RSD</span>
+<span style="font-size: 13px; color: #6B6B6B">do {{until}} · iznos se ne menja na plaćanju</span>
+</div>
+<button type="button" style="font: inherit; font-weight: 600; font-size: 16px; padding: 16px 28px; border-radius: 999px; border: 0; background: #121212; color: #fff; cursor: pointer; display: inline-flex; align-items: center; gap: 10px">Nastavi na plaćanje
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F5C842" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>
+</div>
+</form>
+</div>
+
+<div style="flex: 1 1 520px; min-width: 0; position: relative; border-radius: 32px; background: #E6E6E0; overflow: hidden; min-height: 600px">
+<div style="position: absolute; left: 50%; top: -20px; bottom: -20px; width: 120px; margin-left: -60px; background: #2A2A2A"></div>
+<div style="position: absolute; left: 50%; top: 0; bottom: 0; width: 0; border-left: 3px dashed #F5C842; opacity: 0.9"></div>
+<div style="position: absolute; left: 32px; top: 40px; width: calc(50% - 92px); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{spotsL}}" as="s" hint-placeholder-count="8">
+<div style="height: 108px; border: 2px solid #FFFFFF; border-radius: 10px; display: flex; align-items: center; justify-content: center; position: relative; background: {{s.bg}}">
+<span style="position: absolute; top: 6px; left: 8px; font-size: 11px; font-weight: 600; color: #4A4A4A">{{s.id}}</span>
+<sc-if value="{{s.taken}}" hint-placeholder-val="{{ true }}">
+<svg width="44" height="86" viewBox="0 0 44 86" aria-hidden="true"><rect x="2" y="2" width="40" height="82" rx="14" fill="#FDFDFB" stroke="#BDBDB5"></rect><path d="M8 22 Q22 14 36 22 L33 34 Q22 30 11 34Z" fill="#2B2B2B"></path><path d="M10 62 Q22 66 34 62 L35 72 Q22 77 9 72Z" fill="#2B2B2B"></path><rect x="11" y="38" width="22" height="20" rx="5" fill="#EDEDE8"></rect></svg>
+</sc-if>
+</div>
+</sc-for>
+</div>
+<div style="position: absolute; right: 32px; top: 40px; width: calc(50% - 92px); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{spotsR}}" as="s" hint-placeholder-count="8">
+<div style="height: 108px; border: 2px solid #FFFFFF; border-radius: 10px; display: flex; align-items: center; justify-content: center; position: relative; background: {{s.bg}}">
+<span style="position: absolute; top: 6px; left: 8px; font-size: 11px; font-weight: 600; color: #4A4A4A">{{s.id}}</span>
+<sc-if value="{{s.taken}}" hint-placeholder-val="{{ true }}">
+<svg width="44" height="86" viewBox="0 0 44 86" aria-hidden="true"><rect x="2" y="2" width="40" height="82" rx="14" fill="#FDFDFB" stroke="#BDBDB5"></rect><path d="M8 22 Q22 14 36 22 L33 34 Q22 30 11 34Z" fill="#2B2B2B"></path><path d="M10 62 Q22 66 34 62 L35 72 Q22 77 9 72Z" fill="#2B2B2B"></path><rect x="11" y="38" width="22" height="20" rx="5" fill="#EDEDE8"></rect></svg>
+</sc-if>
+</div>
+</sc-for>
+</div>
+<div style="position: absolute; left: 50%; bottom: 140px; margin-left: -26px">
+<svg width="52" height="100" viewBox="0 0 44 86" aria-hidden="true"><rect x="2" y="2" width="40" height="82" rx="14" fill="#F5C842" stroke="#121212" stroke-width="1.5"></rect><path d="M8 22 Q22 14 36 22 L33 34 Q22 30 11 34Z" fill="#121212"></path><path d="M10 62 Q22 66 34 62 L35 72 Q22 77 9 72Z" fill="#121212"></path><rect x="11" y="38" width="22" height="20" rx="5" fill="#E8B92F"></rect></svg>
+</div>
+<div style="position: absolute; left: 24px; right: 24px; bottom: 24px; background: #fff; border-radius: 20px; padding: 18px 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 16px; box-shadow: 0 16px 32px -16px rgba(0,0,0,0.25)">
+<div style="flex: 1 1 200px; display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 12px; font-weight: 600; color: #2E7D4F; text-transform: uppercase; letter-spacing: 0.06em">Aktivna sesija</span>
+<span style="font-size: 15px; font-weight: 600">NS 123-AB · Zona 1, mesto A7</span>
+<div style="height: 6px; border-radius: 6px; background: #EEEEE8; margin-top: 6px"><div style="width: 64%; height: 6px; border-radius: 6px; background: #121212"></div></div>
+</div>
+<div style="display: flex; flex-direction: column; align-items: flex-end">
+<span style="font-family: 'Space Grotesk', sans-serif; font-size: 30px; font-weight: 600; font-variant-numeric: tabular-nums">00:42:17</span>
+<span style="font-size: 12px; color: #6B6B6B">ističe u 14:35</span>
+</div>
+</div>
+</div>
+</section>
+
+<section id="zone" style="display: flex; flex-direction: column; gap: 24px; padding: 24px 0 72px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px">
+<h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 40px; font-weight: 600; letter-spacing: -0.03em">Parking zone</h2>
+<a href="#" style="font-size: 15px; font-weight: 500; border-bottom: 1.5px solid #121212; padding-bottom: 2px">Sve zone i pravila</a>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px">
+<sc-for list="{{zones}}" as="z" hint-placeholder-count="4">
+<article style="background: #fff; border: 1px solid #E2E2DC; border-radius: 20px; padding: 22px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; justify-content: space-between; align-items: center">
+<span style="padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; background: {{z.tagBg}}; color: {{z.tagFg}}">{{z.name}}</span>
+<span style="font-size: 13px; color: #6B6B6B">{{z.hours}}</span>
+</div>
+<div><span style="font-family: 'Space Grotesk', sans-serif; font-size: 30px; font-weight: 600">{{z.price}}</span><span style="color: #6B6B6B; font-size: 14px"> RSD / h</span></div>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: #4A4A4A">
+<li>Max trajanje: {{z.max}}</li><li>Produženje: {{z.ext}}</li>
+</ul>
+</article>
+</sc-for>
+</div>
+</section>
+
+<section id="kako" style="background: #121212; color: #fff; border-radius: 32px; padding: 48px; display: flex; flex-direction: column; gap: 32px; margin-bottom: 48px">
+<h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 40px; font-weight: 600; letter-spacing: -0.03em">Kako radi</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 24px">
+<sc-for list="{{steps}}" as="st" hint-placeholder-count="4">
+<div style="display: flex; flex-direction: column; gap: 10px; border-top: 1px solid #3A3A3A; padding-top: 18px">
+<span style="font-family: 'Space Grotesk', sans-serif; color: #F5C842; font-size: 15px; font-weight: 600">0{{st.n}}</span>
+<span style="font-size: 19px; font-weight: 600">{{st.t}}</span>
+<span style="font-size: 15px; line-height: 1.5; color: #BDBDB5">{{st.d}}</span>
+</div>
+</sc-for>
+</div>
+</section>
+
+<footer style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding: 0 0 40px; font-size: 14px; color: #6B6B6B">
+<span>© 2027 Parkiraj · SEP projekat</span><span>Plaćanje preko PSP-a: kartica · IPS QR · PayPal · kripto</span>
+</footer>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1900}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { dur: 1 }; }
+  renderVals() {
+    const opts = [{ h: 0.5, label: '30 min' }, { h: 1, label: '1 h' }, { h: 1.5, label: '1 h 30' }, { h: 2, label: '2 h' }];
+    const base = 'font: inherit; font-size: 15px; font-weight: 500; padding: 11px 18px; border-radius: 999px; cursor: pointer; min-height: 44px; ';
+    const durations = opts.map((o) => ({
+      label: o.label,
+      style: base + (this.state.dur === o.h ? 'background: #F5C842; border: 1.5px solid #121212; color: #121212' : 'background: #FAFAF8; border: 1.5px solid #D6D6CF; color: #121212'),
+      pick: () => this.setState({ dur: o.h })
+    }));
+    const end = 13 * 60 + 53 + this.state.dur * 60;
+    const until = Math.floor(end / 60) + ':' + String(end % 60).padStart(2, '0');
+    const taken = [1, 0, 1, 1, 0, 1, 0, 1];
+    const mk = (pre, arr) => arr.map((t, i) => ({ id: pre + (i + 1), taken: !!t, bg: t ? '#DADAD3' : '#ECECE6' }));
+    return {
+      durations, until, price: this.state.dur * 120,
+      spotsL: mk('A', taken), spotsR: mk('B', [0, 1, 1, 0, 1, 1, 0, 0]),
+      zones: [
+        { name: 'Zona 1 · Centar', hours: '07–21h', price: 120, max: '2 h', ext: 'do 1 puta', tagBg: '#F5C842', tagFg: '#121212' },
+        { name: 'Zona 2 · Liman', hours: '07–21h', price: 80, max: '3 h', ext: 'do 2 puta', tagBg: '#121212', tagFg: '#fff' },
+        { name: 'Zona 3 · Grbavica', hours: '07–17h', price: 60, max: '4 h', ext: 'neograničeno', tagBg: '#E2E2DC', tagFg: '#121212' },
+        { name: 'Garaža Spens', hours: '0–24h', price: 100, max: '24 h', ext: 'nije dozvoljeno', tagBg: '#E2E2DC', tagFg: '#121212' }
+      ],
+      steps: [
+        { n: 1, t: 'Izaberi zonu', d: 'Vidi cenu, radno vreme naplate i pravila pre nego što kreneš.' },
+        { n: 2, t: 'Dodaj vozilo', d: 'Sačuvaj jednu ili više registarskih oznaka u profilu.' },
+        { n: 3, t: 'Plati preko PSP-a', d: 'Kartica, IPS QR, PayPal ili kripto. Sesija se aktivira tek posle potvrde.' },
+        { n: 4, t: 'Dobij podsetnik', d: 'Obaveštenje 5 min pre isteka, sa opcijom produženja.' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

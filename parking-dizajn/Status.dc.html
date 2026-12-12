@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="sr">
+<head>
+<meta charset="utf-8">
+<title>Parkiraj – status plaćanja</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F3F3F0}
+a{color:#121212;text-decoration:none}a:hover{color:#555}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #121212; background: #F3F3F0; min-height: 100%; padding: 32px 0 56px">
+<div style="max-width: 1280px; margin: 0 auto; padding: 0 32px; display: flex; flex-direction: column; gap: 32px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 13px; font-weight: 600; color: #6B6B6B; text-transform: uppercase; letter-spacing: 0.08em">Povratak sa PSP-a · 3 stanja</span>
+<h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 44px; font-weight: 600; letter-spacing: -0.03em">Status plaćanja</h1>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 20px">
+
+<section style="flex: 1 1 340px; min-width: 0; background: #fff; border-radius: 28px; padding: 32px; display: flex; flex-direction: column; gap: 20px; border: 1px solid #E2E2DC">
+<span style="width: 64px; height: 64px; border-radius: 50%; background: #DDF2E5; display: inline-flex; align-items: center; justify-content: center">
+<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#1F6B40" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 28px; font-weight: 600; letter-spacing: -0.02em">Parking je aktivan</h2>
+<p style="margin: 0; font-size: 15px; line-height: 1.5; color: #4A4A4A">Plaćanje je potvrđeno i sesija je pokrenuta.</p>
+</div>
+<dl style="margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; background: #F7F7F4; border-radius: 18px; padding: 18px; font-size: 14px">
+<div><dt style="color: #6B6B6B">Vozilo</dt><dd style="margin: 2px 0 0; font-weight: 600">NS 123-AB</dd></div>
+<div><dt style="color: #6B6B6B">Zona</dt><dd style="margin: 2px 0 0; font-weight: 600">Zona 1 · Centar</dd></div>
+<div><dt style="color: #6B6B6B">Važi</dt><dd style="margin: 2px 0 0; font-weight: 600">13:53 → 14:53</dd></div>
+<div><dt style="color: #6B6B6B">Iznos</dt><dd style="margin: 2px 0 0; font-weight: 600">120,00 RSD</dd></div>
+<div style="grid-column: 1 / -1"><dt style="color: #6B6B6B">ID transakcije</dt><dd style="margin: 2px 0 0; font-family: monospace; font-size: 13px">a8f3c9e0-77d1-4b1e-9c2a-0f4d1e2b821c</dd></div>
+</dl>
+<a href="Dashboard.dc.html" style="margin-top: auto; text-align: center; padding: 15px; border-radius: 999px; background: #121212; color: #fff; font-weight: 600">Idi na moj parking</a>
+</section>
+
+<section style="flex: 1 1 340px; min-width: 0; background: #FFF6D6; border-radius: 28px; padding: 32px; display: flex; flex-direction: column; gap: 20px; border: 1.5px solid #F5C842">
+<span style="width: 64px; height: 64px; border-radius: 50%; background: #121212; display: inline-flex; align-items: center; justify-content: center">
+<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#F5C842" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"></circle><path d="M12 7.5V12l3 2"></path></svg></span>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 28px; font-weight: 600; letter-spacing: -0.02em">Čekamo potvrdu</h2>
+<p style="margin: 0; font-size: 15px; line-height: 1.5; color: #4A4A4A">Proveravamo konačan status kod PSP-a. Sesija se aktivira čim plaćanje bude potvrđeno.</p>
+</div>
+<ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px; font-size: 14px">
+<li style="display: flex; align-items: center; gap: 10px"><span style="width: 22px; height: 22px; border-radius: 50%; background: #121212; color: #F5C842; display: inline-flex; align-items: center; justify-content: center; font-size: 12px">✓</span>Nalog kreiran · 120 RSD</li>
+<li style="display: flex; align-items: center; gap: 10px"><span style="width: 22px; height: 22px; border-radius: 50%; background: #121212; color: #F5C842; display: inline-flex; align-items: center; justify-content: center; font-size: 12px">✓</span>Plaćanje poslato na PSP</li>
+<li style="display: flex; align-items: center; gap: 10px; font-weight: 600"><span style="width: 22px; height: 22px; border-radius: 50%; border: 2px solid #121212; border-top-color: transparent"></span>Čeka se potvrda banke / mreže</li>
+</ol>
+<p style="margin: 0; font-size: 13px; color: #5C5340; line-height: 1.5">Možeš zatvoriti stranicu. Status se proverava i u pozadini, a obaveštenje stiže kada se promeni.</p>
+<button type="button" style="margin-top: auto; font: inherit; font-weight: 600; font-size: 15px; min-height: 50px; border-radius: 999px; border: 1.5px solid #121212; background: transparent; cursor: pointer">Osveži status</button>
+</section>
+
+<section style="flex: 1 1 340px; min-width: 0; background: #fff; border-radius: 28px; padding: 32px; display: flex; flex-direction: column; gap: 20px; border: 1px solid #E2E2DC">
+<span style="width: 64px; height: 64px; border-radius: 50%; background: #FBE3DA; display: inline-flex; align-items: center; justify-content: center">
+<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#9A3412" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"></path></svg></span>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 28px; font-weight: 600; letter-spacing: -0.02em">Plaćanje nije uspelo</h2>
+<p style="margin: 0; font-size: 15px; line-height: 1.5; color: #4A4A4A">Parking sesija nije aktivirana i ništa ti nije naplaćeno. Ako je iznos ipak skinut, automatski se refundira istim načinom plaćanja.</p>
+</div>
+<div style="background: #F7F7F4; border-radius: 18px; padding: 18px; font-size: 14px; display: flex; flex-direction: column; gap: 6px">
+<span style="color: #6B6B6B">Razlog</span><span style="font-weight: 600">Banka je odbila transakciju</span>
+</div>
+<div style="margin-top: auto; display: flex; gap: 10px; flex-wrap: wrap">
+<a href="Main.dc.html" style="flex: 1 1 160px; text-align: center; padding: 15px; border-radius: 999px; background: #121212; color: #fff; font-weight: 600">Pokušaj ponovo</a>
+<a href="Dashboard.dc.html" style="flex: 1 1 120px; text-align: center; padding: 15px; border-radius: 999px; border: 1px solid #D6D6CF; font-weight: 500">Nazad</a>
+</div>
+</section>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
