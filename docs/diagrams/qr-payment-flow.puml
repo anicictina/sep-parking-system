@@ -1,0 +1,59 @@
+@startuml qr-payment-flow
+actor "Kupac\n(browser)" as K
+actor "Kupac\n(mobilna app banke)" as M
+participant "Parking sistem\n(klijent)" as PS
+participant "PSP" as PSP
+participant "Acquirer\nbanka" as B
+participant "Kursna lista\n(NBS)" as FX
+
+PS -> PSP : POST /api/payments\n(MERCHANT_ID, API_KEY, AMOUNT, CURRENCY,\nMERCHANT_ORDER_ID, MERCHANT_TIMESTAMP)
+activate PSP
+PSP --> PS : 201 { checkoutUrl }
+deactivate PSP
+PS --> K : Preusmeri na checkoutUrl
+K -> PSP : POST /api/checkout/{token}/method { QR }
+activate PSP
+PSP -> B : POST /api/psp/qr-payments\n(MERCHANT_ID, AMOUNT, CURRENCY, STAN, PSP_TIMESTAMP) + HMAC
+activate B
+B -> FX : Prodajni kurs za CURRENCY\n(ako nije RSD)
+activate FX
+FX --> B : kurs
+deactivate FX
+B -> B : Iznos u RSD, poziv na broj (model 97),\nIPS QR sadržaj
+B --> PSP : { PAYMENT_ID, PAYMENT_URL = /qr/{paymentId} }
+deactivate B
+PSP --> K : redirectUrl = PAYMENT_URL
+deactivate PSP
+K -> B : GET /qr/{paymentId}\n(QR kôd, iznos u RSD, kurs, primalac)
+activate B
+loop dok nalog nije završen
+  K -> B : GET /qr/{paymentId}/status
+end
+
+M -> B : POST /api/mobile/login
+M -> B : POST /api/mobile/qr/preview { payload }\n(skenirani QR)
+B --> M : Primalac, iznos,\nda li je plaćanje moguće
+M -> B : POST /api/mobile/qr/pay { payload }
+B -> B : Zaključava nalog i račune,\nproverava da je QR identičan izdatom,\njedan pokušaj
+B -> B : Rezerviše sredstva platioca,\nodobrava račun primaoca
+B --> M : SUCCEEDED / FAILED
+B ->> PSP : POST /api/acquirer/notifications\n(STAN, GLOBAL_TRANSACTION_ID,\nACQUIRER_TIMESTAMP, status) + HMAC
+deactivate B
+
+activate PSP
+loop svakih PSP_QR_STATUS_POLL_INTERVAL dok je transakcija PENDING
+  PSP -> B : GET /api/psp/payments/{stan}?merchantId&pspTimestamp + HMAC
+  activate B
+  B --> PSP : status, GLOBAL_TRANSACTION_ID, ACQUIRER_TIMESTAMP
+  deactivate B
+end
+PSP -> PSP : Konačan status\n(prvi od: notifikacija banke ili provera statusa)
+PSP ->> PS : POST callbackUrl { merchantOrderId, status }
+
+K -> B : status je konačan
+activate B
+B --> K : redirect na PSP /api/acquirer/return/{paymentId}
+deactivate B
+PSP --> K : 303 redirect na successUrl/failedUrl/errorUrl
+deactivate PSP
+@enduml

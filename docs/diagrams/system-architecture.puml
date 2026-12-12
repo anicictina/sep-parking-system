@@ -1,0 +1,69 @@
+@startuml system-architecture
+skinparam backgroundColor white
+skinparam defaultTextAlignment center
+skinparam nodeFontSize 13
+skinparam databaseFontSize 13
+skinparam ArrowFontSize 12
+
+actor "Vozač\n(browser)" as driver
+actor "Admin / klijent PSP-a\n(browser)" as admin
+actor "Kupac sa telefonom\n(bank/mobile, Expo app)" as mobileUser
+
+package "PARKING SISTEM (student 3)" {
+  node "parking-frontend\nAngular\nhttps://localhost:4300\n(lokalno, ng serve --ssl)" as parkingFE
+  node "parking-backend\nSpring Boot\nhttp://127.0.0.1:8070\n(lokalno, mvn spring-boot:run)" as parkingBE
+  database "parking-db\nPostgreSQL :5435\n(Docker)" as parkingDB
+}
+
+package "PSP - Payment Service Provider (student 1 i 2)" {
+  node "psp-frontend (dashboard)\nAngular\nhttp://localhost:4200\n(lokalno)" as pspFE
+  node "psp-backend\nSpring Boot\nhttp://127.0.0.1:8080\n(lokalno)" as pspBE
+  database "psp-db\nPostgreSQL :5433\n(Docker)" as pspDB
+}
+
+package "ACQUIRER BANKA (student 2 i 4)" {
+  node "bank-backend\nSpring Boot\nhttp://127.0.0.1:8090\n(lokalno)\n[forma za karticu + IPS QR + mobilni API]" as bankBE
+  database "bank-db\nPostgreSQL :5434\n(Docker)" as bankDB
+}
+
+cloud "NBS kursna lista\nkurs.resenje.org" as nbs
+
+driver --> parkingFE : HTTPS
+parkingFE --> parkingBE : REST + JWT
+parkingBE --> parkingDB
+parkingBE -[#2158ce]-> pspBE : ① POST /api/payments\nX-Psp-Merchant-Id / X-Psp-Api-Key
+driver -[#2158ce]-> pspBE : ② redirect na\nGET /checkout/{token}
+pspBE -[#2158ce]-> bankBE : ③ POST /api/psp/payments\n(ili /qr-payments) + HMAC-SHA256
+driver -[#2158ce]-> bankBE : ④ redirect na formu kartice\n/pay/{id} ili QR stranicu /qr/{id}
+bankBE -[#9a3412]-> pspBE : ⑤ POST /api/acquirer/notifications\n(HMAC potpisano)
+pspBE -[#9a3412]-> parkingBE : ⑥ POST /api/psp/callback\n(danas BEZ potpisa - vidi napomenu)
+parkingBE -[#9a3412]-> pspBE : ⑦ GET /api/payments/{id}\n(nezavisna potvrda statusa)
+driver -[#2158ce]-> parkingFE : ⑧ redirect na /result
+
+admin --> pspFE : HTTPS
+pspFE --> pspBE : REST + JWT
+
+bankBE --> bankDB
+bankBE --> nbs : HTTPS\n(prodajni kurs za QR u stranoj valuti)
+
+mobileUser -[#1f6b40]-> bankBE : HTTPS preko Wi-Fi mreže\n/api/mobile/** (prijava, skeniranje, plaćanje)
+
+note bottom of parkingBE
+  ⑥ PSP callback danas nema potpis/autentifikaciju.
+  Parking backend mu zato ne veruje - uvek nezavisno
+  potvrđuje status preko koraka ⑦ (vidi
+  docs/PARKING_SESSION_FLOW.md).
+end note
+
+legend right
+  |= |= značenje |
+  | <back:#2158ce>    </back> | sinhroni HTTP poziv / redirect (korak ①-④, ⑧) |
+  | <back:#9a3412>    </back> | notifikacija / nezavisna provera statusa (⑤-⑦) |
+  | <back:#1f6b40>    </back> | mobilna aplikacija banke (QR plaćanje) |
+  ----
+  ①-⑧ redosled jednog plaćanja karticom/QR-om
+  Baze: Docker (compose.yaml)
+  Backend/frontend: lokalno, mvn/npm
+  (kontejnerizacija servisa - KO zadatak)
+endlegend
+@enduml

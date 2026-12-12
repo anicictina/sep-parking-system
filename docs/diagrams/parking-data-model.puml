@@ -1,0 +1,87 @@
+@startuml parking-data-model
+hide circle
+skinparam linetype ortho
+
+entity "APP_USERS" as app_users {
+  * id : uuid <<PK>>
+  --
+  * email : varchar <<UK>>
+  * password_hash : varchar
+  * status : varchar
+  * credential_version : bigint
+  * notify_minutes_before_expiry : int
+  * created_at : timestamptz
+}
+
+entity "VEHICLES" as vehicles {
+  * id : uuid <<PK>>
+  --
+  * user_id : uuid <<FK>>
+  * license_plate : varchar
+  * created_at : timestamptz
+  ..
+  jedinstveno po korisniku
+}
+
+entity "PARKING_ZONES" as parking_zones {
+  * id : uuid <<PK>>
+  --
+  * code : varchar <<UK>>
+  * name : varchar
+  * currency : varchar
+  * price_per_hour : numeric
+  * min_duration_minutes : int
+  * max_duration_minutes : int
+  * billing_start_time : time
+  * billing_end_time : time
+  max_extensions : int
+  extensions_allowed : boolean
+  * active : boolean
+  * created_at : timestamptz
+  ..
+  max_extensions / extensions_allowed:
+  pripremljeno za KO (produženje)
+}
+
+entity "PARKING_SESSIONS" as parking_sessions {
+  * id : uuid <<PK>>
+  --
+  * user_id : uuid <<FK>>
+  * vehicle_id : uuid <<FK>>
+  * zone_id : uuid <<FK>>
+  * status : varchar
+  * requested_duration_minutes : int
+  * amount : numeric
+  * currency : varchar
+  starts_at : timestamptz
+  ends_at : timestamptz
+  extension_count : int
+  * created_at : timestamptz
+  * updated_at : timestamptz
+  ..
+  starts_at/ends_at: NULL dok nije aktivirana
+}
+
+entity "SESSION_PAYMENTS" as session_payments {
+  * id : uuid <<PK>>
+  --
+  * session_id : uuid <<FK>>
+  * type : varchar
+  * merchant_order_id : varchar <<UK>>
+  * amount : numeric
+  * currency : varchar
+  * status : varchar
+  global_transaction_id : varchar
+  * created_at : timestamptz
+  * updated_at : timestamptz
+  ..
+  type: INITIAL (KT1) / EXTENSION (KO)
+  merchant_order_id: javni, nepogodiv identifikator
+}
+
+app_users   ||--o{ vehicles          : registruje
+app_users   ||--o{ parking_sessions  : pokreće
+vehicles    ||--o{ parking_sessions  : "parkira se"
+parking_zones ||--o{ parking_sessions : "određuje cenu/pravila"
+parking_sessions ||--o{ session_payments : "ima plaćanja"
+@enduml
