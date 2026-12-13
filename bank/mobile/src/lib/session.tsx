@@ -1,8 +1,10 @@
 import * as SecureStore from 'expo-secure-store';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ApiError, createBankApi, normalizeBaseUrl, type BankApi } from './api';
+import { detectBankUrl } from './bankAddress';
 
-const BASE_URL_KEY = 'bank.baseUrl';
+/** Stores only an address typed by hand; otherwise the detected one is used, so a new Wi-Fi IP just works. */
+const BASE_URL_KEY = 'bank.baseUrl.manual';
 const TOKEN_KEY = 'bank.token';
 const USER_KEY = 'bank.user';
 
@@ -11,6 +13,8 @@ type User = { username: string; fullName: string };
 type Session = {
   ready: boolean;
   baseUrl: string;
+  /** The bank address found from the Expo server, or null if it has to be entered by hand. */
+  detectedUrl: string | null;
   user: User | null;
   api: BankApi;
   login: (baseUrl: string, username: string, password: string) => Promise<void>;
@@ -22,8 +26,9 @@ type Session = {
 const SessionContext = createContext<Session | null>(null);
 
 export function SessionProvider({ children }: { children: ReactNode }) {
+  const detectedUrl = useMemo(() => detectBankUrl(), []);
   const [ready, setReady] = useState(false);
-  const [baseUrl, setBaseUrl] = useState('');
+  const [baseUrl, setBaseUrl] = useState(detectedUrl ?? '');
   const [token, setToken] = useState<string | null>(null);
   const [user, setUser] = useState<User | null>(null);
 
@@ -57,14 +62,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const response = await createBankApi(url).login(username.trim(), password);
     const signedIn = { username: response.username, fullName: response.fullName };
     await Promise.all([
-      SecureStore.setItemAsync(BASE_URL_KEY, url),
+      url === detectedUrl ? SecureStore.deleteItemAsync(BASE_URL_KEY) : SecureStore.setItemAsync(BASE_URL_KEY, url),
       SecureStore.setItemAsync(TOKEN_KEY, response.token),
       SecureStore.setItemAsync(USER_KEY, JSON.stringify(signedIn)),
     ]);
     setBaseUrl(url);
     setToken(response.token);
     setUser(signedIn);
-  }, []);
+  }, [detectedUrl]);
 
   const logout = useCallback(async () => {
     try {
@@ -89,8 +94,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const api = useMemo(() => createBankApi(baseUrl, token ?? undefined), [baseUrl, token]);
 
   const value = useMemo(
-    () => ({ ready, baseUrl, user, api, login, logout, handleAuthError }),
-    [ready, baseUrl, user, api, login, logout, handleAuthError],
+    () => ({ ready, baseUrl, detectedUrl, user, api, login, logout, handleAuthError }),
+    [ready, baseUrl, detectedUrl, user, api, login, logout, handleAuthError],
   );
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

@@ -4,6 +4,7 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -29,8 +30,10 @@ export default function LoginScreen() {
 }
 
 function LoginForm({ initialUrl }: { initialUrl: string }) {
-  const { login } = useSession();
+  const { login, detectedUrl } = useSession();
   const [url, setUrl] = useState(initialUrl);
+  // The address field is shown only when the address was not found automatically or the user asks for it.
+  const [editingUrl, setEditingUrl] = useState(!initialUrl || initialUrl !== detectedUrl);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -47,6 +50,9 @@ function LoginForm({ initialUrl }: { initialUrl: string }) {
       await login(url, username, password);
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.message : 'Prijava nije uspela.');
+      if (!(caught instanceof ApiError) || caught.status === 0) {
+        setEditingUrl(true); // the bank could not be reached: let the user check the address
+      }
     } finally {
       setLoading(false);
     }
@@ -59,18 +65,6 @@ function LoginForm({ initialUrl }: { initialUrl: string }) {
         <Text style={styles.subtitle}>Prijavite se da biste plaćali skeniranjem IPS QR koda.</Text>
 
         <Card>
-          <Text style={styles.label}>Adresa banke</Text>
-          <TextInput
-            style={styles.input}
-            value={url}
-            onChangeText={setUrl}
-            placeholder="http://192.168.1.5:8090"
-            autoCapitalize="none"
-            autoCorrect={false}
-            keyboardType="url"
-          />
-          <Text style={styles.hint}>IP adresa računara na kom radi banka, u istoj Wi-Fi mreži kao telefon.</Text>
-
           <Text style={styles.label}>Korisničko ime</Text>
           <TextInput
             style={styles.input}
@@ -92,8 +86,34 @@ function LoginForm({ initialUrl }: { initialUrl: string }) {
             onSubmitEditing={submit}
           />
 
+          {editingUrl ? (
+            <>
+              <Text style={styles.label}>Adresa banke</Text>
+              <TextInput
+                style={styles.input}
+                value={url}
+                onChangeText={setUrl}
+                placeholder="http://192.168.1.5:8090"
+                autoCapitalize="none"
+                autoCorrect={false}
+                keyboardType="url"
+              />
+              <Text style={styles.hint}>
+                IP adresa računara na kom radi banka i port 8090, u istoj Wi-Fi mreži kao telefon.
+              </Text>
+            </>
+          ) : null}
+
           <ErrorText>{error}</ErrorText>
           <Button title="Prijava" onPress={submit} loading={loading} />
+
+          {editingUrl ? null : (
+            <Pressable onPress={() => setEditingUrl(true)} hitSlop={8} style={styles.addressRow}>
+              <Text style={styles.hint}>
+                Banka: {url} · <Text style={styles.link}>Promeni</Text>
+              </Text>
+            </Pressable>
+          )}
         </Card>
 
         <View style={styles.demo}>
@@ -123,5 +143,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
   hint: { fontSize: 12, color: colors.muted, marginTop: 4 },
+  addressRow: { marginTop: 12, alignItems: 'center' },
+  link: { color: colors.primary, fontWeight: '600' },
   demo: { marginTop: 16, alignItems: 'center' },
 });

@@ -4,7 +4,7 @@ Aplikacija banke kupca iz specifikacije "2. Plaćanje QR kodom". Korisnik se pri
 
 | Ekran | Šta radi |
 |---|---|
-| Prijava | Adresa banke, korisničko ime i lozinka. Više korisnika, svaki plaća sa svog računa. |
+| Prijava | Korisničko ime i lozinka (adresa banke se određuje automatski, uz mogućnost izmene). Više korisnika, svaki plaća sa svog računa. |
 | Moj račun | Ime, broj računa, stanje, poslednja plaćanja, dugme "IPS skeniraj", odjava. |
 | IPS skeniraj | Kamera prepoznaje QR kôd. Sadržaj koda može i da se nalepi ručno (emulator, kamera bez fokusa). |
 | Potvrda plaćanja | Banka validira kôd i prikazuje primaoca, račun, iznos, svrhu i poziv na broj. Ako plaćanje nije moguće (nedovoljno sredstava, istekao ili već plaćen kôd), prikazuje razlog i ne nudi dugme "Plati". |
@@ -53,7 +53,7 @@ Telefon i računar moraju biti na **istoj Wi-Fi mreži**.
    Get-NetFirewallRule -DisplayName "Node.js JavaScript Runtime" | Where-Object { $_.Action -eq "Block" } | Set-NetFirewallRule -Action Allow
    ```
 
-5. U aplikaciji upiši adresu banke `http://192.168.1.5:8090` i prijavi se kao demo korisnik:
+5. Prijavi se kao demo korisnik. Adresu banke aplikacija sama određuje: to je IP računara sa kog Expo Go učitava aplikaciju, sa portom 8090, i prikazuje je ispod dugmeta "Prijava". Ako banka radi na drugom računaru od Expo servera, pritisni "Promeni" i upiši je ručno (npr. `http://192.168.1.5:8090`). Ako banka nije dostupna, polje za adresu se samo otvori.
 
    | Korisnik | Lozinka | Stanje |
    |---|---|---|
@@ -79,4 +79,4 @@ npx.cmd expo-doctor
 ## Napomene
 
 - Za KT1 aplikacija komunicira sa bankom preko HTTP-a u lokalnoj mreži. Obavezan HTTPS za ceo sistem pripada delu "Bezbednost" (KO).
-- Ako kamera ne može da izoštri QR kôd sa monitora, otvori "Sadržaj QR koda (NBS IPS)" ispod slike na stranici za plaćanje, kopiraj tekst i nalepi ga u polje na ekranu "IPS skeniraj".
+- Ako kamera ne može da izoštri QR kôd sa monitora, otvori "Detalji uplate" na stranici za plaćanje, kopiraj "Sadržaj QR koda" i nalepi ga u polje na ekranu "IPS skeniraj".
