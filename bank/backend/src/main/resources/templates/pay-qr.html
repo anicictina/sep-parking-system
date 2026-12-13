@@ -6,61 +6,192 @@
 <meta name="robots" content="noindex">
 <title>Plaćanje QR kodom</title>
 <style>
-  :root { color-scheme: light dark; }
-  body { font-family: system-ui, sans-serif; max-width: 440px; margin: 5vh auto; padding: 0 16px; }
-  .amount { font-size: 2rem; font-weight: 600; margin: 0; }
-  .muted { opacity: .7; font-size: .9rem; }
-  .qr { display: block; margin: 1rem auto; width: 280px; height: 280px; background: #fff; padding: 8px;
-        border-radius: 8px; }
-  dl { display: grid; grid-template-columns: max-content 1fr; gap: .25rem .75rem; font-size: .9rem; }
-  dt { opacity: .7; }
-  dd { margin: 0; word-break: break-all; }
-  .status { margin-top: 1rem; font-weight: 600; }
-  details { margin-top: 1rem; font-size: .8rem; }
-  code { word-break: break-all; }
-  .ips { display: inline-block; border: 1px solid currentColor; border-radius: 4px; padding: .1rem .4rem;
-         font-size: .75rem; font-weight: 700; opacity: .7; }
+  :root {
+    color-scheme: light;
+    --bg: #eef2f7;
+    --card: #ffffff;
+    --ink: #13233a;
+    --muted: #5b6b80;
+    --line: #dde4ee;
+    --brand: #0f4c81;
+    --brand-soft: #e7f0f9;
+    --ok-bg: #e3f4ea;
+    --ok-fg: #1d6b3f;
+    --bad-bg: #fbe6e3;
+    --bad-fg: #a1301f;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  header {
+    width: 100%;
+    background: var(--brand);
+    color: #fff;
+    padding: 14px 20px;
+    display: flex;
+    justify-content: center;
+  }
+  header .inner { width: 100%; max-width: 760px; display: flex; align-items: center; gap: 10px; }
+  header .logo {
+    width: 30px; height: 30px; border-radius: 8px; background: #fff; color: var(--brand);
+    display: grid; place-items: center; font-weight: 800; font-size: 15px;
+  }
+  header .name { font-weight: 700; letter-spacing: .01em; }
+  header .secure { margin-left: auto; font-size: 13px; opacity: .85; }
+
+  main { width: 100%; max-width: 760px; padding: 28px 16px 40px; }
+  @media (max-width: 680px) { main { padding: 16px 12px 32px; } }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(19, 35, 58, .08);
+    display: grid;
+    grid-template-columns: 300px 1fr;
+    overflow: hidden;
+  }
+  .qr-side {
+    background: var(--brand-soft);
+    padding: 28px 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+  }
+  .qr-box { background: #fff; border-radius: 14px; padding: 12px; border: 1px solid var(--line); }
+  .qr-box img { display: block; width: 228px; height: 228px; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--brand); color: #fff; border-radius: 999px;
+    padding: 5px 12px; font-size: 13px; font-weight: 600;
+  }
+  .timer { font-size: 13px; color: var(--muted); }
+  .timer strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+
+  .info-side { padding: 28px 28px 24px; display: flex; flex-direction: column; gap: 18px; }
+  .label { font-size: 13px; color: var(--muted); margin: 0 0 4px; }
+  .amount { font-size: 36px; font-weight: 700; margin: 0; letter-spacing: -.02em; }
+  .amount small { font-size: 18px; font-weight: 600; color: var(--muted); margin-left: 4px; }
+  .conversion { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+  .payee { font-size: 17px; font-weight: 600; margin: 0; }
+
+  ol.steps { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+  ol.steps li { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.4; }
+  ol.steps .n {
+    flex: none; width: 22px; height: 22px; border-radius: 50%;
+    background: var(--brand-soft); color: var(--brand);
+    display: grid; place-items: center; font-size: 12px; font-weight: 700;
+  }
+
+  .status {
+    display: flex; align-items: center; gap: 10px;
+    border-radius: 10px; padding: 12px 14px; font-weight: 600; font-size: 14px;
+    background: #f4f6f9; color: var(--ink);
+  }
+  .status .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--brand); animation: pulse 1.4s infinite; }
+  .status.ok { background: var(--ok-bg); color: var(--ok-fg); }
+  .status.bad { background: var(--bad-bg); color: var(--bad-fg); }
+  .status.ok .dot, .status.bad .dot { animation: none; background: currentColor; }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+
+  details { border-top: 1px solid var(--line); padding-top: 14px; font-size: 14px; }
+  summary { cursor: pointer; color: var(--brand); font-weight: 600; }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; margin: 14px 0 0; }
+  dt { color: var(--muted); }
+  dd { margin: 0; word-break: break-all; font-variant-numeric: tabular-nums; }
+  code {
+    display: block; margin-top: 4px; padding: 8px 10px; border-radius: 8px;
+    background: #f4f6f9; font-size: 12px; word-break: break-all;
+  }
+
+  .info-side, .qr-side { min-width: 0; }
+  @media (max-width: 680px) {
+    .card { grid-template-columns: minmax(0, 1fr); }
+    .info-side { padding: 22px 20px; }
+    header .secure { display: none; }
+  }
 </style>
 </head>
 <body>
-<p class="muted">Iznos za plaćanje</p>
-<p class="amount"><span th:text="${#numbers.formatDecimal(page.settlementAmount, 1, 'POINT', 2, 'COMMA')}">0,00</span> RSD</p>
-<p class="muted" th:if="${page.exchangeRate != null}">
-  = <span th:text="${#numbers.formatDecimal(page.amount, 1, 'POINT', 2, 'COMMA')}">0,00</span>
-  <span th:text="${page.currency}">EUR</span>
-  po prodajnom kursu banke <span th:text="${#numbers.formatDecimal(page.exchangeRate, 1, 'POINT', 4, 'COMMA')}">0</span>
-  RSD/<span th:text="${page.currency}">EUR</span>
-</p>
+<header>
+  <div class="inner">
+    <div class="logo">SB</div>
+    <span class="name">SEP Banka</span>
+    <span class="secure">Plaćanje IPS QR kodom</span>
+  </div>
+</header>
 
-<span class="ips">IPS skeniraj</span>
-<img class="qr" th:src="@{/qr/{id}/image.png(id=${paymentId})}" alt="NBS IPS QR kôd za plaćanje">
-<p class="muted">Skenirajte QR kôd u mobilnoj aplikaciji banke (IPS skeniraj &amp; plati) i potvrdite plaćanje.</p>
+<main>
+  <div class="card">
+    <section class="qr-side">
+      <span class="badge">IPS skeniraj</span>
+      <div class="qr-box">
+        <img th:src="@{/qr/{id}/image.png(id=${paymentId})}" alt="NBS IPS QR kôd za plaćanje">
+      </div>
+      <p class="timer">Kôd važi još <strong id="remaining">5:00</strong></p>
+    </section>
 
-<dl>
-  <dt>Primalac</dt><dd th:text="${page.payeeName}">Parking servis</dd>
-  <dt>Račun primaoca</dt><dd th:text="${page.payeeAccount}">999-0000000000001-51</dd>
-  <dt>Poziv na broj</dt><dd th:text="${page.reference}">97...</dd>
-  <dt>Važi do</dt><dd id="expires" th:attr="data-expires=${page.expiresAt}">-</dd>
-</dl>
+    <section class="info-side">
+      <div>
+        <p class="label">Iznos za plaćanje</p>
+        <p class="amount">
+          <span th:text="${#numbers.formatDecimal(page.settlementAmount, 1, 'POINT', 2, 'COMMA')}">0,00</span><small>RSD</small>
+        </p>
+        <p class="conversion" th:if="${page.exchangeRate != null}">
+          = <span th:text="${#numbers.formatDecimal(page.amount, 1, 'POINT', 2, 'COMMA')}">0,00</span>
+          <span th:text="${page.currency}">EUR</span>, po prodajnom kursu banke
+          <span th:text="${#numbers.formatDecimal(page.exchangeRate, 1, 'POINT', 4, 'COMMA')}">0</span>
+        </p>
+      </div>
 
-<p class="status" id="status">Čeka se plaćanje…</p>
+      <div>
+        <p class="label">Primalac</p>
+        <p class="payee" th:text="${page.payeeName}">Parking servis</p>
+      </div>
 
-<details>
-  <summary>Sadržaj QR koda (NBS IPS)</summary>
-  <p><code th:text="${page.payload}">K:PR|V:01|...</code></p>
-</details>
+      <ol class="steps">
+        <li><span class="n">1</span>Otvorite mobilnu aplikaciju svoje banke i izaberite „IPS skeniraj“.</li>
+        <li><span class="n">2</span>Skenirajte QR kôd i proverite iznos i primaoca.</li>
+        <li><span class="n">3</span>Potvrdite plaćanje. Ova stranica će vas sama vratiti prodavcu.</li>
+      </ol>
+
+      <div class="status" id="status"><span class="dot"></span><span id="status-text">Čeka se plaćanje…</span></div>
+
+      <details>
+        <summary>Detalji uplate</summary>
+        <dl>
+          <dt>Račun primaoca</dt><dd th:text="${page.payeeAccount}">999-0000000000001-51</dd>
+          <dt>Poziv na broj</dt><dd th:text="${page.reference}">97...</dd>
+          <dt>Važi do</dt><dd id="expires" th:attr="data-expires=${page.expiresAt}">-</dd>
+          <dt>Sadržaj QR koda</dt><dd><code th:text="${page.payload}">K:PR|V:01|...</code></dd>
+        </dl>
+      </details>
+    </section>
+  </div>
+</main>
 
 <script th:inline="javascript">
   const statusUrl = /*[[@{/qr/{id}/status(id=${paymentId})}]]*/ '';
   const expiresElement = document.getElementById('expires');
+  const remainingElement = document.getElementById('remaining');
   const expiresAt = new Date(expiresElement.dataset.expires);
   const statusElement = document.getElementById('status');
+  const statusText = document.getElementById('status-text');
   const labels = { SUCCEEDED: 'Plaćanje je uspešno.', FAILED: 'Plaćanje nije uspelo.', EXPIRED: 'QR kôd je istekao.' };
+
+  expiresElement.textContent = expiresAt.toLocaleTimeString('sr-RS');
 
   function tick() {
     const seconds = Math.max(0, Math.round((expiresAt - Date.now()) / 1000));
-    expiresElement.textContent = expiresAt.toLocaleTimeString() + ' (još ' + Math.floor(seconds / 60) + ':'
-      + String(seconds % 60).padStart(2, '0') + ')';
+    remainingElement.textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
   }
 
   async function poll() {
@@ -69,7 +200,8 @@
       if (response.ok) {
         const view = await response.json();
         if (view.returnUrl) {
-          statusElement.textContent = (labels[view.status] || view.status) + ' Preusmeravanje…';
+          statusElement.classList.add(view.status === 'SUCCEEDED' ? 'ok' : 'bad');
+          statusText.textContent = (labels[view.status] || view.status) + ' Preusmeravanje…';
           setTimeout(() => { location.href = view.returnUrl; }, 1500);
           return;
         }
